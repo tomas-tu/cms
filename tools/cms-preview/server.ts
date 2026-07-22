@@ -20,6 +20,7 @@ function mapTranslation(row: Record<string, unknown>): ProductPageTranslation {
     locale: (row.languages_code as LocaleCode) || 'zh-Hans',
     title: String(row.title ?? ''),
     description: String(row.description ?? ''),
+    editor_html: row.editor_html ? String(row.editor_html) : undefined,
     hero_image: (row.hero_image_name as string) || undefined,
     download_label: row.download_label ? String(row.download_label) : undefined,
     download_url: row.download_url ? String(row.download_url) : undefined,
@@ -150,7 +151,7 @@ async function main() {
           return;
         }
 
-        const html = renderPreviewHtml({
+        const html = await renderPreviewHtml({
           page,
           translation,
           itemId: id,

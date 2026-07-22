@@ -27,7 +27,7 @@ const COLLECTION_META: Record<
     nameEn: 'Product Pages',
     note: 'Wiki 产品页结构化内容',
     icon: 'inventory_2',
-    hidden: false,
+    hidden: true,
   },
   product_page_translations: {
     nameZh: '产品页译文',

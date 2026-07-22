@@ -22,6 +22,7 @@
     "cms:bootstrap": "tsx tools/cms-bootstrap/cli.ts",
     "cms:sync-slugs": "tsx tools/cms-bootstrap/sync-slugs-cli.ts",
     "cms:localize": "tsx tools/cms-bootstrap/localize-admin-cli.ts",
+    "cms:templates": "tsx tools/cms-bootstrap/sync-templates.ts",
     "cms:preview": "tsx tools/cms-preview/server.ts",
     "cms:studio": "tsx tools/cms-bootstrap/open-studio.ts",
     "cms:extensions:build": "tsx tools/build-cms-extension.ts"
