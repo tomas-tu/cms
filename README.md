@@ -1,4 +1,4 @@
-# Bigtreetech WiKi NEO
+# Bigtreetech WiKi
 
 ### install requirement 
 
