@@ -25,7 +25,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-yarn.lock
+# Yarn (Berry): keep yarn.lock committed; ignore local install state only
+.yarn/install-state.gz
+.yarn/cache
 package-lock.json
 
 # python
