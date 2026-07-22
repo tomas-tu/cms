@@ -15,16 +15,9 @@ jobs:
         working-directory: /data/wiki-cms-main
 
     steps:
-      - name: Load Environment & Pull Code
-        run: |
-          # Source NVM so yarn/node are available
-          export NVM_DIR="$HOME/.nvm"
-          [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-
-          # Reset any untracked changes before pulling to prevent git merge conflicts
-          git reset --hard HEAD
-          git pull origin main
-
+      - name: Checkout repository
+        uses: actions/checkout@v4
+  
       - name: Build Wiki & Update Docusaurus
         run: |
           export NVM_DIR="$HOME/.nvm"
