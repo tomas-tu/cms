@@ -18,7 +18,7 @@ jobs:
         
       - name: Clean WorkSpace
         run: |
-          rm -fr /data/wiki-cms-main/*
+          rm -fr /data/wiki-cms-main/* || echo "remove /data/wiki-cms-main/node_modules failed in case of"
           cp -fr ../wiki-cms/*  /data/wiki-cms-main
       
       - name: Build Wiki & Update Docusaurus
