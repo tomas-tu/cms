@@ -1,0 +1,30 @@
+name: Deploy to Self-Hosted Server
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build & Deploy as wiki user
+        run: |
+          # Load NVM environment for wiki user
+          export NVM_DIR="/home/wiki/.nvm"
+          [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+          # Verify active user and Node/Yarn paths
+          whoami
+          which yarn
+          # Execute build & update steps
+          yarn install --frozen-lockfile
+          docker compose -f cms/docker-compose.yml --env-file cms/.env up -d
+          yarn cms:bootstrap
+          sudo systemctl restart docusaurus
