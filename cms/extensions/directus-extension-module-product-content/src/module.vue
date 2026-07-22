@@ -301,12 +301,9 @@
               {{ template.name }}
             </option></select
           ><small v-if="!templatePathReady">请先选择或填写菜单路径</small
-          ><small v-else-if="selectedTemplate"
-            >{{
-              selectedTemplate.description ||
-              "创建后会复制为独立内容，可自由修改"
-            }}</small
-          ></label
+          ><small v-else-if="selectedTemplate">{{
+            selectedTemplate.description || "创建后会复制为独立内容，可自由修改"
+          }}</small></label
         >
         <fieldset>
           <legend>创建语言 <em>*</em></legend>
@@ -392,7 +389,9 @@ const templatePathReady = computed(() =>
     : Boolean(normalizeWikiDoc(createForm.value.customWikiDoc)),
 );
 const selectedTemplate = computed(() =>
-  templates.value.find((item) => String(item.id) === createForm.value.templateId),
+  templates.value.find(
+    (item) => String(item.id) === createForm.value.templateId,
+  ),
 );
 function escapeTemplate(value: string) {
   return value.replace(
@@ -402,7 +401,11 @@ function escapeTemplate(value: string) {
       char,
   );
 }
-function legacyTemplateHtml(templateId: string, language: string, title: string) {
+function legacyTemplateHtml(
+  templateId: string,
+  language: string,
+  title: string,
+) {
   if (templateId !== "panda-touch-hardware") return undefined;
   const safe = escapeTemplate(title);
   if (language === "en")
@@ -657,18 +660,45 @@ const rows = computed(() => {
 const statusLabel = (value?: string) => labels[value || "editing"] || "编辑中";
 const formatDate = (value?: string) =>
   value ? new Date(value).toLocaleString("zh-CN") : "—";
+const PRODUCT_FIELDS_BASE =
+  "id,slug,wiki_doc,status,date_updated,translations.id,translations.languages_code,translations.title,translations.editor_html,translations.workflow_status,translations.reviewed_by,translations.reviewed_at";
+const PRODUCT_FIELDS_WORKFLOW = `${PRODUCT_FIELDS_BASE},translations.rejection_reason,translations.rejected_by,translations.rejected_at`;
+async function loadProductItems() {
+  try {
+    return await api.get("/items/product_pages", {
+      params: { fields: PRODUCT_FIELDS_WORKFLOW, sort: "-date_updated" },
+    });
+  } catch (requestError: any) {
+    const message = String(
+      requestError?.response?.data?.errors?.[0]?.message || "",
+    );
+    if (!/rejection_reason|rejected_by|rejected_at/.test(message))
+      throw requestError;
+    return api.get("/items/product_pages", {
+      params: { fields: PRODUCT_FIELDS_BASE, sort: "-date_updated" },
+    });
+  }
+}
+async function loadTemplateItems() {
+  try {
+    return await api.get("/items/product_content_templates", {
+      params: {
+        fields: "id,name,description,content_html,content_html_en,status,sort",
+        "filter[status][_eq]": true,
+        sort: "sort,name",
+        limit: -1,
+      },
+    });
+  } catch {
+    return { data: { data: [] } };
+  }
+}
 async function load() {
   loading.value = true;
   error.value = "";
   try {
     const [items, activity, field, templateItems] = await Promise.all([
-      api.get("/items/product_pages", {
-        params: {
-          fields:
-            "id,slug,wiki_doc,status,date_updated,translations.id,translations.languages_code,translations.title,translations.editor_html,translations.workflow_status,translations.reviewed_by,translations.reviewed_at,translations.rejection_reason,translations.rejected_by,translations.rejected_at",
-          sort: "-date_updated",
-        },
-      }),
+      loadProductItems(),
       api.get("/activity", {
         params: {
           "filter[collection][_eq]": "product_page_translations",
@@ -678,15 +708,7 @@ async function load() {
         },
       }),
       api.get("/fields/product_pages/wiki_doc"),
-      api.get("/items/product_content_templates", {
-        params: {
-          fields:
-            "id,name,description,content_html,content_html_en,status,sort",
-          "filter[status][_eq]": true,
-          sort: "sort,name",
-          limit: -1,
-        },
-      }),
+      loadTemplateItems(),
     ]);
     products.value = items.data.data || [];
     wikiChoices.value = field.data.data?.meta?.options?.choices || [];
