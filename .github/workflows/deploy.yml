@@ -1,0 +1,45 @@
+name: Deploy to Self-Hosted Server
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+
+    defaults:
+      run:
+        working-directory: /data/wiki-cms-main
+
+    steps:
+      - name: Load Environment & Pull Code
+        run: |
+          # Source NVM so yarn/node are available
+          export NVM_DIR="$HOME/.nvm"
+          [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+          # Reset any untracked changes before pulling to prevent git merge conflicts
+          git reset --hard HEAD
+          git pull origin main
+
+      - name: Build Wiki & Update Docusaurus
+        run: |
+          export NVM_DIR="$HOME/.nvm"
+          [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+          yarn install --frozen-lockfile
+          yarn run build
+          sudo systemctl restart docusaurus
+
+      - name: Build Wiki-cms & Update Directus
+        working-directory: /data/wiki-cms-main/cms
+        run: |
+          export NVM_DIR="$HOME/.nvm"
+          [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+          yarn cms:up
+          yarn cms:bootstrap
+          sudo systemctl restart wiki-cms
