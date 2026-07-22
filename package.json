@@ -21,6 +21,7 @@
     "cms:up": "docker compose -f cms/docker-compose.yml --env-file cms/.env up -d",
     "cms:down": "docker compose -f cms/docker-compose.yml --env-file cms/.env down",
     "cms:bootstrap": "tsx tools/cms-bootstrap/cli.ts",
+    "cms:migrate": "yarn cms:bootstrap && yarn cms:templates",
     "cms:sync-slugs": "tsx tools/cms-bootstrap/sync-slugs-cli.ts",
     "cms:localize": "tsx tools/cms-bootstrap/localize-admin-cli.ts",
     "cms:templates": "tsx tools/cms-bootstrap/sync-templates.ts",
