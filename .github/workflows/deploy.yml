@@ -9,22 +9,24 @@ on:
 jobs:
   deploy:
     runs-on: self-hosted
+    
+    # Set working directory for all steps in this job
+    defaults:
+      run:
+        working-directory: /data/wiki-cms-main
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Pull latest code
+        run: git pull origin main
 
-      - name: Build & Deploy as wiki user
+      - name: Build Wiki & Update Wiki
         run: |
-          # Load NVM environment for wiki user
-          export NVM_DIR="/home/wiki/.nvm"
-          [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-
-          # Verify active user and Node/Yarn paths
-          whoami
-          which yarn
-          # Execute build & update steps
-          yarn install --frozen-lockfile
-          docker compose -f cms/docker-compose.yml --env-file cms/.env up -d
-          yarn cms:bootstrap
+          # Automatically runs inside /data/wiki-cms-main
+          yarn run build
           sudo systemctl restart docusaurus
+      -  name: Build Wiki-cms & Update Wiki-cms
+         run:  |
+            cd /data/wiki-cms-main/cms
+            yarn cms:up
+            yarn cms:bootstrap
+            sudo systemctl restart wiki-cms
