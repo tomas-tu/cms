@@ -20,7 +20,6 @@ jobs:
         run: |
           rm -fr /data/wiki-cms-main/*
           cp -fr ../wiki-cms/*  /data/wiki-cms-main
-          cp -fr /data/actions-runner/.env  /data/wiki-cms-main/.env
       
       - name: Build Wiki & Update Docusaurus
         working-directory: /data/wiki-cms-main
@@ -37,7 +36,7 @@ jobs:
         run: |
           export NVM_DIR="$HOME/.nvm"
           [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-
+          cp -fr /data/actions-runner/.env
           yarn cms:up
           yarn cms:bootstrap
           sudo systemctl restart wiki-cms
