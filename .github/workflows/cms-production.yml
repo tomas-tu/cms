@@ -44,7 +44,12 @@ jobs:
           if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
             SOURCE="${{ github.event.client_payload.source || 'directus' }}"
           fi
-          yarn cms:pull --env=prod --source="$SOURCE" --apply
+          SLUG="${{ github.event.client_payload.slug || '' }}"
+          if [ -n "$SLUG" ]; then
+            yarn cms:pull --env=prod --source="$SOURCE" --apply --slug "$SLUG"
+          else
+            yarn cms:pull --env=prod --source="$SOURCE" --apply
+          fi
 
       - name: Build wiki
         run: yarn build
@@ -101,10 +106,12 @@ jobs:
           node - <<'NODE'
           const base = process.env.DIRECTUS_URL.replace(/\/$/, '');
           const headers = {Authorization:`Bearer ${process.env.DIRECTUS_TOKEN}`,'Content-Type':'application/json'};
-          const list = await fetch(`${base}/items/product_page_translations?filter[workflow_status][_eq]=approved&fields=id&limit=-1`,{headers});
+          const requestedId = ${{ toJSON(github.event.client_payload.translation_id || '') }};
+          const filter = requestedId ? `filter[id][_eq]=${encodeURIComponent(requestedId)}` : 'filter[workflow_status][_eq]=approved';
+          const list = await fetch(`${base}/items/product_page_translations?${filter}&fields=id,workflow_status&limit=-1`,{headers});
           if (!list.ok) throw new Error(await list.text());
           const {data=[]} = await list.json();
-          for (const item of data) {
+          for (const item of data.filter((entry) => entry.workflow_status === 'approved')) {
             const res = await fetch(`${base}/items/product_page_translations/${item.id}`,{method:'PATCH',headers,body:JSON.stringify({workflow_status:'published',published_at:new Date().toISOString()})});
             if (!res.ok) throw new Error(await res.text());
           }

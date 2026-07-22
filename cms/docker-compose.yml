@@ -59,9 +59,13 @@ services:
       CORS_ENABLED: 'true'
       CORS_ORIGIN: '*'
       WEBSOCKETS_ENABLED: 'true'
+      GITHUB_CONTENT_TOKEN: ${GITHUB_CONTENT_TOKEN:-}
+      GITHUB_REPOSITORY: ${GITHUB_REPOSITORY:-}
 
       # Allow Live Preview iframe to load local cms-preview server
       CONTENT_SECURITY_POLICY_DIRECTIVES__FRAME_SRC: "'self' http://localhost:3099 http://127.0.0.1:3099"
+      # Product editor displays Wiki assets served by the local Docusaurus site
+      CONTENT_SECURITY_POLICY_DIRECTIVES__IMG_SRC: "'self' data: blob: http://localhost:3000 http://127.0.0.1:3000 https://raw.githubusercontent.com https://avatars.githubusercontent.com"
     healthcheck:
       test:
         [

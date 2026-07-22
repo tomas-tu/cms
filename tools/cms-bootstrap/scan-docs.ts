@@ -14,7 +14,13 @@ export interface WikiDocPage {
 }
 
 /**
- * Scan docs/ for product pages: folder name equals file basename (foo/foo.mdx).
+ * Scan docs/ for selectable Wiki pages.
+ *
+ * Docusaurus uses two common layouts in this repository:
+ * - product/index page: foo/foo.mdx -> /foo
+ * - regular page: foo/bar.mdx -> /foo/bar
+ *
+ * Both must be included so the CMS cascade mirrors the actual Wiki sidebar.
  */
 export function scanWikiDocPages(): WikiDocPage[] {
   const pages: WikiDocPage[] = [];
@@ -32,12 +38,12 @@ export function scanWikiDocPages(): WikiDocPage[] {
       }
       if (!/\.(md|mdx)$/i.test(name)) continue;
       const base = name.replace(/\.(md|mdx)$/i, '');
-      const parent = path.basename(path.dirname(full));
-      if (parent !== base) continue;
-
       const posixRel = relPath.replace(/\\/g, '/');
-      const wikiDoc = path.posix.dirname(posixRel);
-      const slug = base;
+      const parent = path.basename(path.dirname(full));
+      const wikiDoc = parent === base
+        ? path.posix.dirname(posixRel)
+        : posixRel.replace(/\.(md|mdx)$/i, '');
+      const slug = path.posix.basename(wikiDoc);
       const category_path = path.posix.dirname(wikiDoc);
       if (!category_path || category_path === '.') continue;
 
