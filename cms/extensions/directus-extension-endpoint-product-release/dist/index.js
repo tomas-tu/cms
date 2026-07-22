@@ -23,8 +23,88 @@ const sendDispatch = async (env, payload) => {
   }
 };
 
+const allowedWikiUrl = (rawUrl) => {
+  const url = new URL(rawUrl);
+  if (!['localhost', '127.0.0.1', 'host.docker.internal'].includes(url.hostname) || url.port !== '3000') {
+    const error = new Error('只支持本地 Wiki 站点 http://localhost:3000 的页面');
+    error.status = 400;
+    throw error;
+  }
+  if (!/^\/(?:zh|en)\/docs\//.test(url.pathname)) {
+    const error = new Error('请输入 Wiki 文档页面 URL');
+    error.status = 400;
+    throw error;
+  }
+  url.hostname = 'host.docker.internal';
+  return url;
+};
+
+const extractBalancedDiv = (html, marker) => {
+  const markerIndex = html.indexOf(marker);
+  if (markerIndex < 0) throw new Error('未找到 Wiki 正文区域，请确认页面可以正常访问');
+  const start = html.lastIndexOf('<div', markerIndex);
+  const tagPattern = /<div\b[^>]*>|<\/div\s*>/gi;
+  tagPattern.lastIndex = start;
+  let depth = 0;
+  let match;
+  while ((match = tagPattern.exec(html))) {
+    if (/^<div\b/i.test(match[0])) depth += 1;
+    else depth -= 1;
+    if (depth === 0) return html.slice(html.indexOf('>', start) + 1, match.index);
+  }
+  throw new Error('Wiki 正文结构解析失败');
+};
+
+const cleanWikiContent = (html) => {
+  let content = extractBalancedDiv(html, 'theme-doc-markdown markdown');
+  content = content
+    .replace(/<header>\s*<h1[^>]*>[\s\S]*?<\/h1>\s*<\/header>/i, '<h1>{{title}}</h1>')
+    .replace(/<a\b[^>]*class=(?:"[^"]*hash-link[^"]*"|'[^']*hash-link[^']*'|[^\s>]*hash-link[^\s>]*)[^>]*>[\s\S]*?<\/a>/gi, '')
+    .replace(/<!--([\s\S]*?)-->/g, '')
+    .trim();
+  if (!content.includes('{{title}}')) content = `<h1>{{title}}</h1>${content}`;
+  return content;
+};
+
+const fetchWikiTemplate = async (rawUrl) => {
+  const url = allowedWikiUrl(rawUrl);
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Wiki 页面加载失败 (${response.status})`);
+  return cleanWikiContent(await response.text());
+};
+
 const handler = (router, { services, getSchema, env }) => {
   const { ItemsService } = services;
+  router.post('/template-from-url', async (req, res, next) => {
+    try {
+      if (!req.accountability?.user) return res.status(401).json({ message: '请先登录' });
+      const sourceUrl = String(req.body?.url || '').trim();
+      if (!sourceUrl) return res.status(400).json({ message: '请填写参考页面 URL' });
+      const source = new URL(sourceUrl);
+      const zhUrl = new URL(sourceUrl);
+      const enUrl = new URL(sourceUrl);
+      zhUrl.pathname = source.pathname.replace(/^\/en\//, '/zh/');
+      enUrl.pathname = source.pathname.replace(/^\/zh\//, '/en/');
+      const [zhResult, enResult] = await Promise.allSettled([
+        fetchWikiTemplate(zhUrl.toString()),
+        fetchWikiTemplate(enUrl.toString()),
+      ]);
+      if (zhResult.status === 'rejected' && enResult.status === 'rejected') throw zhResult.reason;
+      res.json({ data: {
+        content_html: zhResult.status === 'fulfilled' ? zhResult.value : '',
+        content_html_en: enResult.status === 'fulfilled' ? enResult.value : '',
+        zh_url: zhUrl.toString(),
+        en_url: enUrl.toString(),
+        warnings: [
+          ...(zhResult.status === 'rejected' ? [`中文页面：${zhResult.reason?.message || zhResult.reason}`] : []),
+          ...(enResult.status === 'rejected' ? [`英文页面：${enResult.reason?.message || enResult.reason}`] : []),
+        ],
+      } });
+    } catch (error) {
+      if (error?.status) return res.status(error.status).json({ message: error.message });
+      next(error);
+    }
+  });
   router.post('/publish', async (req, res, next) => {
     try {
       if (!req.accountability?.user) return res.status(401).json({ message: '请先登录' });

@@ -72,10 +72,30 @@
           ><input v-model="form.name" placeholder="例如：硬件安装说明" /></label
         ><label>模板说明<textarea v-model="form.description" rows="2" /></label
         ><label
-          >参考页面 URL<input
-            v-model="form.source_url"
-            placeholder="http://localhost:3000/zh/docs/..." /></label
-        ><label
+          >参考页面 URL
+          <div class="tm-url-input">
+            <input
+              v-model="form.source_url"
+              placeholder="http://localhost:3000/zh/docs/..."
+              @blur="generateFromUrl(false)"
+            />
+            <v-button
+              secondary
+              :loading="generating"
+              :disabled="!form.source_url.trim()"
+              @click="generateFromUrl(true)"
+              >根据 URL 生成</v-button
+            >
+          </div>
+          <small
+            >输入 Wiki
+            页面地址后会自动提取中英文正文，也可以点击按钮重新生成。</small
+          >
+        </label>
+        <v-notice v-if="generateMessage" :type="generateMessage.type">
+          {{ generateMessage.text }}
+        </v-notice>
+        <label
           >中文模板 HTML <em>*</em
           ><textarea
             v-model="form.content_html"
@@ -115,6 +135,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useApi } from "@directus/extensions-sdk";
+const WIKI_ORIGIN = "http://localhost:3000";
 type Template = {
   id: number;
   name: string;
@@ -129,6 +150,8 @@ const api = useApi(),
   templates = ref<Template[]>([]),
   loading = ref(false),
   saving = ref(false),
+  generating = ref(false),
+  generateMessage = ref<{ type: string; text: string } | null>(null),
   error = ref(""),
   notice = ref(""),
   showForm = ref(false),
@@ -146,10 +169,31 @@ const empty = () => ({
   sort: templates.value.length + 1,
 });
 const form = ref<Template>(empty());
+function resolvePreviewAssets(content: string) {
+  const template = document.createElement("template");
+  template.innerHTML = content;
+  template.content.querySelectorAll("img").forEach((image) => {
+    const source = image.getAttribute("src") || "";
+    if (/^\/(?:zh|en)\/assets\//.test(source)) {
+      image.setAttribute("src", `${WIKI_ORIGIN}${source}`);
+      return;
+    }
+    if (
+      source.startsWith("http://localhost:8055/zh/assets/") ||
+      source.startsWith("http://localhost:8055/en/assets/")
+    ) {
+      const url = new URL(source);
+      image.setAttribute("src", `${WIKI_ORIGIN}${url.pathname}${url.search}`);
+    }
+  });
+  return template.innerHTML;
+}
 const previewHtml = computed(() =>
-  (previewItem.value?.content_html || "").replaceAll(
-    "{{title}}",
-    "示例产品名称",
+  resolvePreviewAssets(
+    (previewItem.value?.content_html || "").replaceAll(
+      "{{title}}",
+      "示例产品名称",
+    ),
   ),
 );
 async function load() {
@@ -169,14 +213,50 @@ async function load() {
 }
 function create() {
   form.value = empty();
+  generateMessage.value = null;
   showForm.value = true;
 }
 function edit(item: Template) {
   form.value = { ...item };
+  generateMessage.value = null;
   showForm.value = true;
 }
 function preview(item: Template) {
   previewItem.value = item;
+}
+async function generateFromUrl(force: boolean) {
+  const sourceUrl = form.value.source_url?.trim();
+  if (!sourceUrl || generating.value) return;
+  if (!force && form.value.id && form.value.content_html.trim()) return;
+  generating.value = true;
+  generateMessage.value = null;
+  try {
+    const response = await api.post("/product-release/template-from-url", {
+      url: sourceUrl,
+    });
+    const result = response.data.data;
+    if (result.content_html) form.value.content_html = result.content_html;
+    if (result.content_html_en)
+      form.value.content_html_en = result.content_html_en;
+    const warnings: string[] = result.warnings || [];
+    generateMessage.value = warnings.length
+      ? { type: "warning", text: `模板已生成；${warnings.join("；")}` }
+      : {
+          type: "success",
+          text: "已根据 URL 生成中文和英文模板，请预览确认后保存。",
+        };
+  } catch (e: any) {
+    generateMessage.value = {
+      type: "danger",
+      text:
+        e?.response?.data?.message ||
+        e?.response?.data?.errors?.[0]?.message ||
+        e?.message ||
+        "根据 URL 生成模板失败",
+    };
+  } finally {
+    generating.value = false;
+  }
 }
 async function save() {
   if (!form.value.name.trim() || !form.value.content_html.trim()) {
@@ -350,6 +430,19 @@ onMounted(load);
   background: var(--theme--background);
   color: var(--theme--foreground);
   font: inherit;
+}
+.tm-url-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.tm-url-input input {
+  min-width: 0;
+}
+.tm-form label > small {
+  color: var(--theme--foreground-subdued);
+  font-size: 12px;
+  font-weight: 400;
 }
 .tm-form textarea {
   font-family: ui-monospace, Consolas, monospace;
