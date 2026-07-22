@@ -27,7 +27,14 @@ jobs:
           export NVM_DIR="$HOME/.nvm"
           [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
-          yarn install --frozen-lockfile
+          # Repo uses Yarn Berry (see packageManager / yarn.lock). Avoid Yarn 1.
+          corepack enable
+          corepack prepare yarn@4.17.1 --activate
+
+          # Stale .docusaurus (e.g. from a prior dev build) can leave Debug*
+          # routes that fail production webpack resolution.
+          rm -rf .docusaurus build
+          yarn install --immutable
           yarn run build
           sudo systemctl restart docusaurus
 
