@@ -10,15 +10,20 @@ jobs:
   deploy:
     runs-on: self-hosted
 
-    defaults:
-      run:
-        working-directory: /data/wiki-cms-main
+
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-  
+        
+      - name: Clean WorkSpace
+        run: |
+          rm -fr /data/wiki-cms-main/*
+          cp -fr ../wiki-cms  /data/wiki-cms-main
+          cp -fr /data/actions-runner/.env  /data/wiki-cms-main/.env
+      
       - name: Build Wiki & Update Docusaurus
+        working-directory: /data/wiki-cms-main
         run: |
           export NVM_DIR="$HOME/.nvm"
           [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
