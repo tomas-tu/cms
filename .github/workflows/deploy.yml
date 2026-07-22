@@ -19,7 +19,7 @@ jobs:
       - name: Clean WorkSpace
         run: |
           rm -fr /data/wiki-cms-main/*
-          cp -fr ../wiki-cms  /data/wiki-cms-main
+          cp -fr ../wiki-cms/*  /data/wiki-cms-main
           cp -fr /data/actions-runner/.env  /data/wiki-cms-main/.env
       
       - name: Build Wiki & Update Docusaurus
