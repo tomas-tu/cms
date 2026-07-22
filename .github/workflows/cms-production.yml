@@ -1,0 +1,112 @@
+# CMS production: only published product pages → codegen → build → deploy
+
+name: cms-production
+
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [cms-production]
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Content source'
+        required: true
+        default: fixture
+        type: choice
+        options:
+          - fixture
+          - directus
+
+jobs:
+  publish:
+    name: CMS production publish
+    runs-on: ubuntu-latest
+    # Align with existing production build guard when present
+    if: github.repository == 'bigtreetech-beta/bigtreetech-wiki-neo' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24.x'
+
+      - name: Install dependencies
+        run: yarn install
+
+      - name: Pull published CMS content
+        env:
+          DIRECTUS_URL: ${{ secrets.DIRECTUS_URL }}
+          DIRECTUS_TOKEN: ${{ secrets.DIRECTUS_TOKEN }}
+        run: |
+          SOURCE="${{ github.event.inputs.source || 'fixture' }}"
+          if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
+            SOURCE="${{ github.event.client_payload.source || 'directus' }}"
+          fi
+          yarn cms:pull --env=prod --source="$SOURCE" --apply
+
+      - name: Build wiki
+        run: yarn build
+
+      - name: Install rclone
+        run: |
+          sudo apt update
+          sudo apt install -y rclone
+
+      - name: Configure rclone (Aliyun OSS)
+        run: |
+          rclone config create aliyun s3 \
+            provider=Alibaba \
+            access_key_id=${{ secrets.OSS_KEY_ID }} \
+            secret_access_key=${{ secrets.OSS_KEY_SECRET }} \
+            endpoint=https://oss-cn-shenzhen.aliyuncs.com \
+            region=cn-shenzhen
+
+      - name: Copy build to Aliyun OSS
+        run: |
+          rclone sync build aliyun:btt-wiki \
+            --exclude "/robots.txt" \
+            --exclude "/favicon.ico" \
+            --exclude "/404.html" \
+            --fast-list \
+            --checkers=32 \
+            --transfers=16 \
+            --progress
+
+      - name: Configure rclone (Cloudflare R2)
+        run: |
+          rclone config create r2 s3 \
+            provider=Cloudflare \
+            access_key_id=${{ secrets.R2_ACCESS_KEY_ID }} \
+            secret_access_key=${{ secrets.R2_SECRET_ACCESS_KEY }} \
+            endpoint=https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+
+      - name: Copy build to Cloudflare R2
+        run: |
+          rclone sync build r2:${{ secrets.R2_BUCKET }} \
+            --exclude "/robots.txt" \
+            --exclude "/favicon.ico" \
+            --fast-list \
+            --checkers=32 \
+            --transfers=16 \
+            --progress
+
+      - name: Mark approved translations as published
+        if: success()
+        env:
+          DIRECTUS_URL: ${{ secrets.DIRECTUS_URL }}
+          DIRECTUS_TOKEN: ${{ secrets.DIRECTUS_TOKEN }}
+        run: |
+          node - <<'NODE'
+          const base = process.env.DIRECTUS_URL.replace(/\/$/, '');
+          const headers = {Authorization:`Bearer ${process.env.DIRECTUS_TOKEN}`,'Content-Type':'application/json'};
+          const list = await fetch(`${base}/items/product_page_translations?filter[workflow_status][_eq]=approved&fields=id&limit=-1`,{headers});
+          if (!list.ok) throw new Error(await list.text());
+          const {data=[]} = await list.json();
+          for (const item of data) {
+            const res = await fetch(`${base}/items/product_page_translations/${item.id}`,{method:'PATCH',headers,body:JSON.stringify({workflow_status:'published',published_at:new Date().toISOString()})});
+            if (!res.ok) throw new Error(await res.text());
+          }
+          console.log(`Marked ${data.length} translation(s) as published`);
+          NODE

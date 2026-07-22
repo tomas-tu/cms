@@ -1,5 +1,6 @@
 # Dependencies
 /node_modules
+**/node_modules
 
 # Production
 /build
@@ -14,6 +15,11 @@
 .env.development.local
 .env.test.local
 .env.production.local
+
+# CMS codegen preview output
+/cms/out
+/cms/last-run-*.json
+/cms/.env
 
 npm-debug.log*
 yarn-debug.log*

@@ -1,0 +1,116 @@
+{{!
+  Reference Handlebars-style template for product pages.
+  Actual rendering is implemented in tools/cms-codegen/render.ts
+  (same structure / ImageView / admonitions).
+}}
+---
+sidebar_position: {{sidebar_position}}
+description: "{{description}}"
+cms_generated: true
+---
+
+# {{title}}
+
+{/* import lib start */}
+
+import Tabs from "@theme/Tabs";
+import TabItem from "@theme/TabItem";
+
+{/* import lib end */}
+
+{/* cms-codegen: do not edit by hand — regenerate with yarn cms:pull */}
+
+<div class="div-table">
+
+{/* main image */}
+
+{{#if hero_image}}
+<ImageView
+    src={require('{{hero_require}}').default}
+    alt=""
+    width="35%"
+    class="right-image"
+/>
+{{/if}}
+
+{{#if download_url}}
+{{download_prefix}}：[{{download_label}}]({{download_url}})
+{{/if}}
+
+## {{labels.introduction}}
+
+{{introduction}}
+
+## {{labels.specs}}
+
+| {{title}} | {{labels.specsColumnValue}} |
+| --- | --- |
+{{#each specs}}
+| {{label}} | {{value}} |
+{{/each}}
+
+</div>
+
+{{#if features.length}}
+## {{labels.features}}
+
+{{#each features}}
+- {{this}}
+
+{{/each}}
+{{/if}}
+
+{{#if package_image}}
+## {{labels.package}}
+
+<ImageView
+    src={require('{{package_require}}').default}
+    alt=""
+    width="60%"
+/>
+{{/if}}
+
+{{#if package_warning}}
+:::warning[{{labels.warning}}]
+
+{{package_warning}}
+
+:::
+{{/if}}
+
+{{#if dimension_image}}
+## {{labels.dimensions}}
+
+<ImageView
+    src={require('{{dimension_require}}').default}
+    alt=""
+    width="60%"
+/>
+{{/if}}
+
+{{#if install_steps.length}}
+## {{labels.install}}
+
+{{#each install_steps}}
+### {{title}}
+
+{{body}}
+
+{{#if tip}}
+:::tip
+
+{{tip}}
+
+:::
+{{/if}}
+
+{{#if image}}
+<ImageView
+    src={require('{{image_require}}').default}
+    alt=""
+    width="60%"
+/>
+{{/if}}
+
+{{/each}}
+{{/if}}

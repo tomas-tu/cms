@@ -1,0 +1,84 @@
+# CMS staging: regenerate product MDX and build wiki (test env)
+
+name: cms-staging
+
+on:
+  repository_dispatch:
+    types: [cms-staging]
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Content source'
+        required: true
+        default: fixture
+        type: choice
+        options:
+          - fixture
+          - directus
+
+jobs:
+  generate-and-build:
+    name: CMS staging codegen + build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24.x'
+
+      - name: Install dependencies
+        run: yarn install
+
+      - name: Pull CMS content (staging statuses)
+        env:
+          DIRECTUS_URL: ${{ secrets.DIRECTUS_URL }}
+          DIRECTUS_TOKEN: ${{ secrets.DIRECTUS_TOKEN }}
+        run: |
+          SOURCE="${{ github.event.inputs.source || 'fixture' }}"
+          if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
+            SOURCE="${{ github.event.client_payload.source || 'directus' }}"
+          fi
+          yarn cms:pull --env=staging --source="$SOURCE" --apply
+
+      - name: Build wiki
+        run: yarn build
+
+      - name: Upload staging build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wiki-staging-build
+          path: build
+          retention-days: 7
+
+      - name: Install rclone (optional staging bucket)
+        env:
+          STAGING_OSS_BUCKET: ${{ secrets.STAGING_OSS_BUCKET }}
+        run: |
+          if [ -z "$STAGING_OSS_BUCKET" ]; then
+            echo "STAGING_OSS_BUCKET not set; skip staging OSS deploy"
+            echo "SKIP_STAGING_DEPLOY=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          sudo apt update
+          sudo apt install -y rclone
+
+      - name: Deploy staging to Aliyun OSS
+        if: env.SKIP_STAGING_DEPLOY != '1'
+        env:
+          OSS_KEY_ID: ${{ secrets.OSS_KEY_ID }}
+          OSS_KEY_SECRET: ${{ secrets.OSS_KEY_SECRET }}
+          STAGING_OSS_BUCKET: ${{ secrets.STAGING_OSS_BUCKET }}
+        run: |
+          rclone config create aliyun s3 \
+            provider=Alibaba \
+            access_key_id="$OSS_KEY_ID" \
+            secret_access_key="$OSS_KEY_SECRET" \
+            endpoint=https://oss-cn-shenzhen.aliyuncs.com \
+            region=cn-shenzhen
+          rclone sync build "aliyun:${STAGING_OSS_BUCKET}" \
+            --fast-list \
+            --checkers=32 \
+            --transfers=16 \
+            --progress

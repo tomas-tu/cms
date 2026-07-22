@@ -1,0 +1,30 @@
+.tableTools .rowColor {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.tableTools .rowColor input {
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 4px;
+  background: transparent;
+}
+.tableTools button.colorDot {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+}
+.tableTools button.colorDot.gray { background: #f1f3f5; }
+.tableTools button.colorDot.green { background: #eaf6eb; }
+.tableTools button.colorDot.yellow { background: #fff7d6; }
+
+/* Disable Docusaurus' forced zebra stripes; explicit inline row colors win. */
+.editableDocument tbody tr:nth-child(2n),
+.wikiArticle article tbody tr:nth-child(2n),
+.savedWikiPreview article tbody tr:nth-child(2n) {
+  background-color: transparent;
+}

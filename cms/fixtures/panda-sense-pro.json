@@ -1,0 +1,139 @@
+{
+  "slug": "panda-sense-pro",
+  "category_path": "panda-series/module",
+  "sidebar_position": 1,
+  "status": "published",
+  "shared_images": [
+    "panda-sense-pro-title.webp",
+    "baozhuang.webp",
+    "size.webp",
+    "install1.webp",
+    "install2.webp",
+    "install3.webp",
+    "install4.webp",
+    "install5.webp",
+    "install6.webp"
+  ],
+  "translations": [
+    {
+      "locale": "zh-Hans",
+      "title": "Panda Sense Pro",
+      "description": "Panda Sense Pro是一款多功能空气质量检测模块，支持温湿度，PM2.5，CO2，甲醛，TVOC等检测",
+      "hero_image": "panda-sense-pro-title.webp",
+      "download_label": "Panda sense pro 打印件",
+      "download_url": "https://github.com/bigtreetech/PandaSensePro",
+      "introduction": "BIQU Panda Sense Pro 是必趣创新科技（深圳）有限公司推出的一款搭配多款传感器的空气质量检测模块。可以在多场景使用，时时监控空气质量情况",
+      "specs": [
+        { "label": "产品外形尺寸", "value": "117.12mm x 79.78mm x 73.67mm" },
+        { "label": "电源输入", "value": "USB-C DC5V 2A" },
+        { "label": "MCU", "value": "ESP32-S3-WROOM-1-N16R8" },
+        { "label": "电流", "value": "0.52A（峰值0.64A）" },
+        { "label": "逻辑电压", "value": "3.3V" },
+        { "label": "扩展功能及接口", "value": "I2C接口(可接Panda Sense模块)，重置按键(可恢复出厂设置)" }
+      ],
+      "features": [
+        "功能大幅度提升，不仅能测试温湿度，还可以检测PM2.5，CO2，甲醛，TVOC等",
+        "带有3.5寸RGB屏幕显示，可直观看清各个参数值",
+        "设有物理按键，能够灵活切换显示页面",
+        "本产品板载WIFI模块，可以通过网络进行信息交互",
+        "预留重置按键，一键恢复出厂设置",
+        "预留硬件烧录口，当OTA升级失败时可以通过硬件烧录口二次拯救"
+      ],
+      "package_image": "baozhuang.webp",
+      "package_warning": "eTVOC 模块需要预热 5 分钟，请确保设备通电后等待一段时间再查看 eTVOC 数据",
+      "dimension_image": "size.webp",
+      "install_steps": [
+        {
+          "title": "安装屏幕与主板",
+          "body": "将屏幕连接主板后，将屏幕穿过壳体侧边的槽孔",
+          "image": "install1.webp"
+        },
+        {
+          "title": "安装打印按钮",
+          "body": "将打印按钮缺口朝上，穿过按键孔",
+          "image": "install2.webp"
+        },
+        {
+          "title": "固定主板",
+          "body": "用 4 颗 M3x8 沉头螺丝将主板固定在打印件外壳上。放入时注意打印按钮缺口与主板按键对应，以及侧面的 USB 口伸出到位",
+          "image": "install3.webp"
+        },
+        {
+          "title": "安装前盖",
+          "body": "将屏幕放入对应的位置，将前盖卡入卡位，使用 4 颗 M3x8 沉头螺丝从两侧固定前盖",
+          "image": "install4.webp"
+        },
+        {
+          "title": "安装传感器",
+          "body": "将温湿度传感器套入固定件外壳后，使用 1 颗 M3x5 杯头螺丝固定在主板后方",
+          "image": "install5.webp"
+        },
+        {
+          "title": "固定后盖",
+          "body": "用 4 颗 M3x5 杯头螺丝将后盖固定在外壳上",
+          "image": "install6.webp"
+        }
+      ]
+    },
+    {
+      "locale": "en",
+      "title": "Panda Sense Pro",
+      "description": "Panda Sense Pro is an 8-in-1 air quality monitoring module that tracks temperature, humidity, PM2.5, PM10, CO2, formaldehyde, TVOC, and AQI.",
+      "hero_image": "panda-sense-pro-title.webp",
+      "download_label": "Panda Sense Pro Housing",
+      "download_url": "https://github.com/bigtreetech/PandaSensePro",
+      "introduction": "BIQU Panda Sense Pro is an 8-in-1 air quality monitoring module that tracks temperature, humidity, PM2.5, PM10, CO₂, formaldehyde, eTVOC, and AQI in real time, helping you better understand the air around your home, workspace, or 3D printing area.",
+      "specs": [
+        { "label": "Printed Housing Dimensions", "value": "117.12mm x 79.78mm x 73.67mm" },
+        { "label": "Power Input", "value": "USB-C DC5V 2A" },
+        { "label": "MCU", "value": "ESP32-S3-WROOM-1-N16R8" },
+        { "label": "Current", "value": "0.52A (0.64A peak)" },
+        { "label": "Logic Voltage", "value": "3.3V" },
+        { "label": "Additional Interfaces", "value": "I2C interface (compatible with Panda Sense module), reset button (for factory reset)" }
+      ],
+      "features": [
+        "Monitor 8 key air metrics, including temperature, humidity, PM2.5, PM10, CO2, formaldehyde, TVOC, and AQI.",
+        "With 3.5-inch color screen shows air data clearly at a glance.",
+        "Physical button for quick page switching.",
+        "This product carries a WIFI module, which can interact with information through the network",
+        "Reset button for quick factory restore.",
+        "Hardware flashing port for recovery if OTA update fails."
+      ],
+      "package_image": "baozhuang.webp",
+      "package_warning": "The eTVOC module requires a 5-minute warm-up. After powering on the device, please wait a few minutes before checking eTVOC data.",
+      "dimension_image": "size.webp",
+      "install_steps": [
+        {
+          "title": "Install the Screen and Mainboard",
+          "body": "Connect the screen to the mainboard, then pass the screen through the slot on the side of the housing.",
+          "image": "install1.webp"
+        },
+        {
+          "title": "Install the Printed Button",
+          "body": "Orient the printed button with the notch facing up, then pass it through the button hole.",
+          "image": "install2.webp"
+        },
+        {
+          "title": "Secure the Mainboard",
+          "body": "Use 4x M3x8 countersunk screws to fix the mainboard to the printed housing. Align the button notch with the board button and ensure the USB port extends correctly.",
+          "image": "install3.webp"
+        },
+        {
+          "title": "Install the Front Cover",
+          "body": "Place the screen in position, snap the front cover into place, and secure both sides with 4x M3x8 countersunk screws.",
+          "image": "install4.webp"
+        },
+        {
+          "title": "Install the Sensor",
+          "body": "Insert the temperature/humidity sensor into its holder, then fix it behind the mainboard with 1x M3x5 button-head screw.",
+          "image": "install5.webp"
+        },
+        {
+          "title": "Secure the Back Cover",
+          "body": "Use 4x M3x5 button-head screws to fix the back cover to the housing.",
+          "image": "install6.webp"
+        }
+      ]
+    }
+  ]
+}

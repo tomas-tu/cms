@@ -1,6 +1,6 @@
 {
   "version.label": {
-    "message": "Next",
+    "message": "当前",
     "description": "The label for version current"
   },
   "sidebar.boardSidebar.category.Manta series": {
@@ -8,7 +8,7 @@
     "description": "The label for category 'Manta series' in sidebar 'boardSidebar'"
   },
   "sidebar.boardSidebar.category.Manta series.link.generated-index.description": {
-    "message": "Manta series all in one board",
+    "message": "Manta 系列一体板",
     "description": "The generated-index page description for category 'Manta series' in sidebar 'boardSidebar'"
   },
   "sidebar.boardSidebar.category.Manta M4P": {
@@ -48,7 +48,7 @@
     "description": "The label for category 'SKR series' in sidebar 'boardSidebar'"
   },
   "sidebar.boardSidebar.category.SKR series.link.generated-index.description": {
-    "message": "SRK 系列",
+    "message": "SKR 系列",
     "description": "The generated-index page description for category 'SKR series' in sidebar 'boardSidebar'"
   },
   "sidebar.boardSidebar.category.SKR Pico": {
@@ -80,7 +80,7 @@
     "description": "The label for category 'IOT series' in sidebar 'boardSidebar'"
   },
   "sidebar.boardSidebar.category.IOT series.link.generated-index.description": {
-    "message": "IOT Compute Module and Base Board",
+    "message": "IOT 计算模块与底板",
     "description": "The generated-index page description for category 'IOT series' in sidebar 'boardSidebar'"
   },
   "sidebar.boardSidebar.category.CB1": {
@@ -96,19 +96,19 @@
     "description": "The label for category 'BIGTREETECH Pad5 V2' in sidebar 'boardSidebar'"
   },
   "sidebar.accessoriesSidebar.category.Build Plate": {
-    "message": "Build Plate",
+    "message": "热床板",
     "description": "The label for category 'Build Plate' in sidebar 'accessoriesSidebar'"
   },
   "sidebar.accessoriesSidebar.category.Build Plate.link.generated-index.description": {
-    "message": "Build Plate",
+    "message": "热床板",
     "description": "The generated-index page description for category 'Build Plate' in sidebar 'accessoriesSidebar'"
   },
   "sidebar.accessoriesSidebar.category.Extruder": {
-    "message": "Extruder",
+    "message": "挤出机",
     "description": "The label for category 'Extruder' in sidebar 'accessoriesSidebar'"
   },
   "sidebar.accessoriesSidebar.category.Extruder.link.generated-index.description": {
-    "message": "Extruder",
+    "message": "挤出机",
     "description": "The generated-index page description for category 'Extruder' in sidebar 'accessoriesSidebar'"
   },
   "sidebar.accessoriesSidebar.category.H2 V2X": {
@@ -120,7 +120,7 @@
     "description": "The label for category 'Nebula' in sidebar 'accessoriesSidebar'"
   },
   "sidebar.accessoriesSidebar.category.EZ Series": {
-    "message": "EZ Series",
+    "message": "EZ 系列",
     "description": "The label for category 'EZ Series' in sidebar 'accessoriesSidebar'"
   },
   "sidebar.accessoriesSidebar.category.EZ Series.link.generated-index.description": {
@@ -136,11 +136,11 @@
     "description": "The generated-index page description for category 'EZ 5160 Pro' in sidebar 'accessoriesSidebar'"
   },
   "sidebar.accessoriesSidebar.category.TMC Driver": {
-    "message": "TMC Driver",
+    "message": "TMC 驱动",
     "description": "The label for category 'TMC Driver' in sidebar 'accessoriesSidebar'"
   },
   "sidebar.accessoriesSidebar.category.TMC Driver.link.generated-index.description": {
-    "message": "TMC Stepper motor driver",
+    "message": "TMC 步进电机驱动",
     "description": "The generated-index page description for category 'TMC Driver' in sidebar 'accessoriesSidebar'"
   },
   "sidebar.accessoriesSidebar.category.TMC 5160 T Plus": {
@@ -148,7 +148,7 @@
     "description": "The label for category 'TMC 5160 T Plus' in sidebar 'accessoriesSidebar'"
   },
   "sidebar.accessoriesSidebar.category.Sensor": {
-    "message": "Sensor",
+    "message": "传感器",
     "description": "The label for category 'Sensor' in sidebar 'accessoriesSidebar'"
   },
   "sidebar.accessoriesSidebar.category.ADXL345": {
@@ -168,27 +168,27 @@
     "description": "The label for category 'Microprobe' in sidebar 'accessoriesSidebar'"
   },
   "sidebar.accessoriesSidebar.category.Display": {
-    "message": "Display",
+    "message": "显示屏",
     "description": "The label for category 'Display' in sidebar 'accessoriesSidebar'"
   },
   "sidebar.accessoriesSidebar.category.Display.link.generated-index.description": {
-    "message": "display",
+    "message": "显示屏",
     "description": "The generated-index page description for category 'Display' in sidebar 'accessoriesSidebar'"
   },
   "sidebar.pandaSidebar.category.Panda Series Extruders": {
-    "message": "Panda Series Extruders",
+    "message": "Panda 挤出机",
     "description": "The label for category 'Panda Series Extruders' in sidebar 'pandaSidebar'"
   },
   "sidebar.pandaSidebar.category.Panda Series Extruders.link.generated-index.description": {
-    "message": "Panda Series Extruders",
+    "message": "Panda 挤出机",
     "description": "The generated-index page description for category 'Panda Series Extruders' in sidebar 'pandaSidebar'"
   },
   "sidebar.pandaSidebar.category.Panda Series Hotend": {
-    "message": "Panda Series Hotend",
+    "message": "Panda 热端",
     "description": "The label for category 'Panda Series Hotend' in sidebar 'pandaSidebar'"
   },
   "sidebar.pandaSidebar.category.Panda Series Hotend.link.generated-index.description": {
-    "message": "Panda Series Hotend",
+    "message": "Panda 热端",
     "description": "The generated-index page description for category 'Panda Series Hotend' in sidebar 'pandaSidebar'"
   },
   "sidebar.pandaSidebar.category.Panda Revo": {
@@ -200,11 +200,11 @@
     "description": "The generated-index page description for category 'Panda Revo' in sidebar 'pandaSidebar'"
   },
   "sidebar.pandaSidebar.category.Panda Series Module": {
-    "message": "Panda Series Module",
+    "message": "Panda 模块",
     "description": "The label for category 'Panda Series Module' in sidebar 'pandaSidebar'"
   },
   "sidebar.pandaSidebar.category.Panda Series Module.link.generated-index.description": {
-    "message": "Panda Series Module",
+    "message": "Panda 模块",
     "description": "The generated-index page description for category 'Panda Series Module' in sidebar 'pandaSidebar'"
   },
   "sidebar.pandaSidebar.category.Panda Bamboo Feeder": {
@@ -216,15 +216,15 @@
     "description": "The label for category 'Panda Touch' in sidebar 'pandaSidebar'"
   },
   "sidebar.pandaSidebar.category.Panda Touch expansion module": {
-    "message": "Panda Touch expansion module",
+    "message": "Panda Touch 扩展模块",
     "description": "The label for category 'Panda Touch expansion module' in sidebar 'pandaSidebar'"
   },
   "sidebar.pandaSidebar.category.Panda Touch expansion module.link.generated-index.description": {
-    "message": "Panda Touch expansion module",
+    "message": "Panda Touch 扩展模块",
     "description": "The generated-index page description for category 'Panda Touch expansion module' in sidebar 'pandaSidebar'"
   },
   "sidebar.boardSidebar.category.MMB series.link.generated-index.description": {
-    "message": "MMB series Multi-color Expansion Board",
+    "message": "MMB 系列多色扩展板",
     "description": "The generated-index page description for category 'MMB series' in sidebar 'boardSidebar'"
   },
   "sidebar.boardSidebar.category.MMB CAN V1": {
@@ -244,7 +244,7 @@
     "description": "The generated-index page description for category 'MMB CAN V2' in sidebar 'boardSidebar'"
   },
   "sidebar.accessoriesSidebar.category.Sensor.link.generated-index.description": {
-    "message": "Sensor",
+    "message": "传感器",
     "description": "The generated-index page description for category 'Sensor' in sidebar 'accessoriesSidebar'"
   },
   "sidebar.moreSidebar.category.Pop Series Module": {

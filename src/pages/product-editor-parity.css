@@ -1,0 +1,101 @@
+/* The editable document and the Wiki preview share the same content rules. */
+.editableDocument,
+.wikiArticle article {
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.editableDocument h1,
+.wikiArticle article h1 {
+  margin: 0 0 18px;
+  font-size: 30px;
+  line-height: 1.25;
+}
+
+.editableDocument h2,
+.wikiArticle article h2 {
+  margin: 28px 0 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ifm-color-emphasis-300);
+  font-size: 21px;
+  line-height: 1.35;
+}
+
+.editableDocument h3,
+.wikiArticle article h3 {
+  margin: 22px 0 10px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.editableDocument p,
+.wikiArticle article p {
+  margin: 0 0 var(--ifm-paragraph-margin-bottom);
+}
+
+.editableDocument ul,
+.editableDocument ol,
+.wikiArticle article ul,
+.wikiArticle article ol {
+  margin: 0 0 var(--ifm-paragraph-margin-bottom);
+  padding-left: 2rem;
+}
+
+.editableDocument table,
+.wikiArticle article table {
+  display: table;
+  width: 100%;
+  margin: 0 0 var(--ifm-spacing-vertical);
+  border-collapse: collapse;
+}
+
+.editableDocument th,
+.editableDocument td,
+.wikiArticle article th,
+.wikiArticle article td {
+  padding: 8px 10px;
+  border: 1px solid var(--ifm-color-emphasis-300);
+}
+
+.editableDocument th,
+.wikiArticle article th {
+  background: var(--ifm-color-emphasis-100);
+  text-align: left;
+}
+
+.editableDocument img,
+.wikiArticle article img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 15px auto;
+  border-radius: 0;
+}
+
+.editableDocument .wiki-product-image,
+.wikiArticle article .wiki-product-image {
+  float: right;
+  width: 35%;
+  margin: 0 0 18px 22px;
+}
+
+.editableDocument .wiki-intro::after,
+.wikiArticle article .wiki-intro::after {
+  content: "";
+  display: block;
+  clear: both;
+}
+
+.editableDocument .wiki-warning,
+.editableDocument .wiki-tip,
+.wikiArticle article .wiki-warning,
+.wikiArticle article .wiki-tip {
+  margin: 18px 0;
+  padding: 12px 15px;
+  border-radius: 4px;
+}
+
+/* Selection decoration does not change image geometry. */
+.editableDocument img.isSelected {
+  position: relative;
+}
