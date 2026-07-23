@@ -79,6 +79,7 @@ jobs:
           whoami
           pwd
           export NVM_DIR="$HOME/.nvm"
+          echo "--${NVM_DIR}--"
           [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
           corepack enable
