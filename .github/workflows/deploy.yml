@@ -66,14 +66,14 @@ jobs:
           yarn install --immutable
           yarn run build
       
-      - name: Update Docusaurus
+      - name: Build Wiki & Update Docusaurus
         working-directory: /data/wiki-cms-main
-        run: |
+        run: |          
           WIKIDIR="/data/wiki-cms/wiki-cms-main-$(date -I)-$(date +%s)/"
           sudo chown -R wiki /data/wiki-cms
-          # we need .nvm directory
-          cp -aL /data/wiki-cms-main ${WIKIDIR}
-          rm -fr ${WIKIDIR}/*
+          mkdir -p ${WIKIDIR}
+          # we need .nvm directory 
+          cp -fr /data/wiki-cms-main/.nvm  ${WIKIDIR}
           cp -fr "${GITHUB_WORKSPACE}/."  ${WIKIDIR}
           ln -fsn ${WIKIDIR} /data/wiki-cms-main
           sudo chown -R wiki /data/wiki-cms-main
