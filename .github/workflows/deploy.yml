@@ -122,4 +122,7 @@ jobs:
         run: |
            lastversion=$(sed -n '11p' version.log)
            [ -z ${lastversion} ] && exit 0
-           [ -d ${lastversion} ] && rm -fr ${lastversion}
+           for version in $(sed -n '11,$p' version.log)
+           do
+               [ -d ${version} ] && rm -fr ${version}
+           done
