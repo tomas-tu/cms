@@ -9,9 +9,6 @@ on:
 jobs:
   deploy:
     runs-on: self-hosted
-
-
-
     steps:
       # Self-hosted runners in this environment often fail HTTPS clone with:
       #   GnuTLS recv error (-110): The TLS connection was non-properly terminated
@@ -91,7 +88,7 @@ jobs:
           # Build the latest Studio module before restarting Directus.
           yarn cms:extensions:build
           yarn cms:up
-
+          yarn cms:bootstrap
           # Wait until Directus can accept schema and permission migrations.
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8055/server/health | grep -q '"status":"ok"'; then
@@ -104,23 +101,8 @@ jobs:
             fi
             sleep 2
           done
-
           # Idempotent migration: fields, policies, Wiki choices and templates.
           yarn cms:migrate
-
-          # Reload extensions and permission caches after migration.
-          docker compose -f cms/docker-compose.yml --env-file cms/.env restart directus
-
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8055/server/health | grep -q '"status":"ok"'; then
-              break
-            fi
-            if [ "$attempt" -eq 30 ]; then
-              echo "Directus did not become healthy after migration"
-              docker compose -f cms/docker-compose.yml --env-file cms/.env logs --tail=200 directus
-              exit 1
-            fi
-            sleep 2
-          done
-
+          # we using wiki-cms service to run "/usr/bin/docker compose -f cms/docker-compose.yml --env-file cms/.env up -d" command
           sudo systemctl restart wiki-cms
+          sudo systemctl status wiki-cms
