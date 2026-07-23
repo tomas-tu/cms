@@ -74,6 +74,8 @@ jobs:
           sudo systemctl restart docusaurus
 
       - name: Build Wiki CMS, migrate Directus and restart
+        env:
+          npm_config_cache: /data/wiki-cms-main/.npm
         working-directory: /data/wiki-cms-main
         run: |
           set -eux
