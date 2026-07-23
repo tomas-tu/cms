@@ -69,6 +69,7 @@ jobs:
       - name: Update Docusaurus
         working-directory: /data/wiki-cms-main
         run: |
+          sudo systemctl stop docusaurus
           rm -fr /data/wiki-cms-main/* || echo "remove /data/wiki-cms-main/node_modules failed in case of"
           cp -fr "${GITHUB_WORKSPACE}/." /data/wiki-cms-main/
           sudo systemctl restart docusaurus
@@ -108,4 +109,3 @@ jobs:
           yarn cms:migrate
           # we using wiki-cms service to run "/usr/bin/docker compose -f cms/docker-compose.yml --env-file cms/.env up -d" command
           sudo systemctl restart wiki-cms
-          sudo systemctl status wiki-cms
