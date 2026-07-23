@@ -4,6 +4,7 @@ const COLLECTIONS = [
   "product_pages",
   "product_page_translations",
   "product_content_templates",
+  "product_menu_nodes",
 ];
 const ACTIONS = ["create", "read", "update", "delete"];
 

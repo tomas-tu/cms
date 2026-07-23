@@ -23,10 +23,28 @@ const sendDispatch = async (env, payload) => {
   }
 };
 
-const allowedWikiUrl = (rawUrl) => {
+const allowedWikiUrl = (rawUrl, env = {}) => {
   const url = new URL(rawUrl);
-  if (!['localhost', '127.0.0.1', 'host.docker.internal'].includes(url.hostname) || url.port !== '3000') {
-    const error = new Error('只支持本地 Wiki 站点 http://localhost:3000 的页面');
+  const localHosts = ['localhost', '127.0.0.1', 'host.docker.internal'];
+  const isLocalWiki = localHosts.includes(url.hostname) && url.port === '3000';
+  const configuredOrigins = [
+    'https://wiki.bq3d.com',
+    env.CMS_WIKI_BASE_URL,
+    env.WIKI_BASE_URL,
+  ]
+    .filter(Boolean)
+    .flatMap((value) => {
+      try {
+        return [new URL(String(value)).origin];
+      } catch {
+        return [];
+      }
+    });
+  const isConfiguredWiki = configuredOrigins.includes(url.origin);
+  if (!['http:', 'https:'].includes(url.protocol) || (!isLocalWiki && !isConfiguredWiki)) {
+    const error = new Error(
+      `只支持正式 Wiki ${configuredOrigins[0]} 或本地 http://localhost:3000 的页面`,
+    );
     error.status = 400;
     throw error;
   }
@@ -35,7 +53,7 @@ const allowedWikiUrl = (rawUrl) => {
     error.status = 400;
     throw error;
   }
-  url.hostname = 'host.docker.internal';
+  if (isLocalWiki) url.hostname = 'host.docker.internal';
   return url;
 };
 
@@ -66,8 +84,8 @@ const cleanWikiContent = (html) => {
   return content;
 };
 
-const fetchWikiTemplate = async (rawUrl) => {
-  const url = allowedWikiUrl(rawUrl);
+const fetchWikiTemplate = async (rawUrl, env) => {
+  const url = allowedWikiUrl(rawUrl, env);
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Wiki 页面加载失败 (${response.status})`);
   return cleanWikiContent(await response.text());
@@ -86,8 +104,8 @@ const handler = (router, { services, getSchema, env }) => {
       zhUrl.pathname = source.pathname.replace(/^\/en\//, '/zh/');
       enUrl.pathname = source.pathname.replace(/^\/zh\//, '/en/');
       const [zhResult, enResult] = await Promise.allSettled([
-        fetchWikiTemplate(zhUrl.toString()),
-        fetchWikiTemplate(enUrl.toString()),
+        fetchWikiTemplate(zhUrl.toString(), env),
+        fetchWikiTemplate(enUrl.toString(), env),
       ]);
       if (zhResult.status === 'rejected' && enResult.status === 'rejected') throw zhResult.reason;
       res.json({ data: {

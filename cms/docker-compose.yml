@@ -40,6 +40,7 @@ services:
     environment:
       SECRET: ${SECRET:-wiki-cms-dev-secret-change-me}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8055}
+      CMS_WIKI_BASE_URL: ${CMS_WIKI_BASE_URL:-https://wiki.bq3d.com}
 
       DB_CLIENT: pg
       DB_HOST: database
@@ -65,7 +66,7 @@ services:
       # Allow Live Preview iframe to load local cms-preview server
       CONTENT_SECURITY_POLICY_DIRECTIVES__FRAME_SRC: "'self' http://localhost:3099 http://127.0.0.1:3099"
       # Product editor displays Wiki assets served by the local Docusaurus site
-      CONTENT_SECURITY_POLICY_DIRECTIVES__IMG_SRC: "'self' data: blob: http://localhost:3000 http://127.0.0.1:3000 https://raw.githubusercontent.com https://avatars.githubusercontent.com"
+      CONTENT_SECURITY_POLICY_DIRECTIVES__IMG_SRC: "'self' data: blob: http://localhost:3000 http://127.0.0.1:3000 https://wiki.bq3d.com https://raw.githubusercontent.com https://avatars.githubusercontent.com"
     healthcheck:
       test:
         [

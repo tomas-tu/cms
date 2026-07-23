@@ -159,7 +159,16 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in rows" :key="row.translation.id">
+            <tr
+              v-for="row in rows"
+              :key="row.translation.id"
+              class="pc-clickable-row"
+              tabindex="0"
+              title="点击进入内容编辑"
+              @click="edit(row.translation)"
+              @keydown.enter="edit(row.translation)"
+              @keydown.space.prevent="edit(row.translation)"
+            >
               <td>
                 <strong>{{ row.translation.title || row.product.slug }}</strong
                 ><small>{{ row.product.slug }}</small>
@@ -192,9 +201,18 @@
               <td>{{ row.translation.reviewed_by || "—" }}</td>
               <td>{{ formatDate(row.translation.reviewed_at) }}</td>
               <td class="pc-action">
-                <v-button small @click="edit(row.translation)"
-                  >编辑内容</v-button
-                >
+                <div class="pc-row-actions">
+                  <v-button small @click.stop="edit(row.translation)"
+                    >编辑内容</v-button
+                  >
+                  <button
+                    type="button"
+                    class="pc-delete-button"
+                    @click.stop="openDeleteDialog(row)"
+                  >
+                    <v-icon name="delete" small />删除
+                  </button>
+                </div>
               </td>
             </tr>
             <tr v-if="!rows.length">
@@ -267,6 +285,19 @@
                 >{{ selectedWikiBreadcrumb }}</span
               >
             </div>
+            <label v-if="selectedMenuPath" class="pc-page-slug">
+              <span>页面路径标识</span>
+              <input
+                v-model="createForm.pageSlug"
+                placeholder="例如：panda-tap"
+                @input="
+                  createForm.pageSlug = normalizeWikiDoc(
+                    createForm.pageSlug,
+                  ).replaceAll('/', '')
+                "
+              />
+              <small>将在“{{ selectedMenuPath }}”菜单下创建页面。</small>
+            </label>
           </div>
           <input
             v-else
@@ -322,6 +353,55 @@
         </footer>
       </div>
     </div>
+    <div v-if="deleteTarget" class="pc-modal" @click.self="closeDeleteDialog">
+      <div class="pc-modal-card pc-delete-dialog">
+        <header>
+          <div>
+            <h2>删除产品页面</h2>
+            <p>此操作不可撤销，请确认删除范围</p>
+          </div>
+          <button :disabled="deleting" @click="closeDeleteDialog">×</button>
+        </header>
+        <v-notice type="danger">
+          将永久删除整个产品页面及其全部中文、英文内容，不只是当前这一行。
+        </v-notice>
+        <dl>
+          <div>
+            <dt>产品</dt>
+            <dd>
+              {{ deleteTarget.translation.title || deleteTarget.product.slug }}
+            </dd>
+          </div>
+          <div>
+            <dt>页面路径</dt>
+            <dd>
+              {{ deleteTarget.product.wiki_doc || deleteTarget.product.slug }}
+            </dd>
+          </div>
+          <div>
+            <dt>语言内容</dt>
+            <dd>{{ deleteTarget.product.translations.length }} 条</dd>
+          </div>
+        </dl>
+        <v-notice v-if="deleteError" type="danger">{{ deleteError }}</v-notice>
+        <footer>
+          <v-button secondary :disabled="deleting" @click="closeDeleteDialog"
+            >取消</v-button
+          >
+          <button
+            type="button"
+            class="pc-delete-confirm"
+            :disabled="deleting"
+            @click="deleteProductPage"
+          >
+            {{ deleting ? "正在删除…" : "确认删除" }}
+          </button>
+        </footer>
+      </div>
+    </div>
+    <div v-if="deleteNotice" class="pc-toast">
+      <v-icon name="check_circle" />{{ deleteNotice }}
+    </div>
   </private-view>
 </template>
 
@@ -354,8 +434,10 @@ type WikiNode = {
   fullPath: string;
   label: string;
   isLeaf: boolean;
+  isCustomMenu?: boolean;
   children: WikiNode[];
 };
+type MenuEntry = { id: number; path: string; label: string };
 type ContentTemplate = {
   id: number;
   name: string;
@@ -372,20 +454,36 @@ const error = ref("");
 const showCreate = ref(false);
 const creating = ref(false);
 const createError = ref("");
+const deleteTarget = ref<{ product: Product; translation: Translation } | null>(
+  null,
+);
+const deleting = ref(false);
+const deleteError = ref("");
+const deleteNotice = ref("");
+let deleteNoticeTimer: ReturnType<typeof setTimeout> | undefined;
 const wikiChoices = ref<Array<{ text: string; value: string }>>([]);
+const menuEntries = ref<MenuEntry[]>([]);
+const selectedMenuPath = ref("");
 const templates = ref<ContentTemplate[]>([]);
 const createForm = ref({
   name: "",
   wikiMode: "existing" as "existing" | "custom",
   wikiDoc: "",
   customWikiDoc: "",
+  pageSlug: "",
   templateId: "",
   zh: true,
   en: true,
 });
+const selectedMenuWikiDoc = computed(() => {
+  const slug = normalizeWikiDoc(createForm.value.pageSlug).replaceAll("/", "");
+  return selectedMenuPath.value && slug
+    ? `${selectedMenuPath.value}/${slug}`
+    : "";
+});
 const templatePathReady = computed(() =>
   createForm.value.wikiMode === "existing"
-    ? Boolean(createForm.value.wikiDoc)
+    ? Boolean(createForm.value.wikiDoc || selectedMenuWikiDoc.value)
     : Boolean(normalizeWikiDoc(createForm.value.customWikiDoc)),
 );
 const selectedTemplate = computed(() =>
@@ -460,7 +558,15 @@ function segmentLabel(segment: string) {
 }
 const wikiTree = computed<WikiNode[]>(() => {
   const roots: WikiNode[] = [];
-  for (const choice of wikiChoices.value) {
+  const sources = [
+    ...wikiChoices.value.map((choice) => ({ ...choice, customMenu: false })),
+    ...menuEntries.value.map((entry) => ({
+      text: entry.label,
+      value: entry.path,
+      customMenu: true,
+    })),
+  ];
+  for (const choice of sources) {
     const parts = String(choice.value || "")
       .split("/")
       .filter(Boolean);
@@ -481,7 +587,8 @@ const wikiTree = computed<WikiNode[]>(() => {
         nodes.push(node);
       }
       if (index === parts.length - 1) {
-        node.isLeaf = true;
+        if (choice.customMenu) node.isCustomMenu = true;
+        else node.isLeaf = true;
         const choiceLabel = String(choice.text || "")
           .split("/")
           .pop()
@@ -542,6 +649,7 @@ function selectWikiLevel(index: number, segment: string) {
     nodes = selected.children;
   }
   createForm.value.wikiDoc = selected?.isLeaf ? selected.fullPath : "";
+  selectedMenuPath.value = selected?.isCustomMenu ? selected.fullPath : "";
 }
 function selectWikiLevelEvent(index: number, event: Event) {
   selectWikiLevel(index, (event.target as HTMLSelectElement).value);
@@ -693,26 +801,38 @@ async function loadTemplateItems() {
     return { data: { data: [] } };
   }
 }
+async function loadMenuItems() {
+  try {
+    return await api.get("/items/product_menu_nodes", {
+      params: { fields: "id,path,label", sort: "sort,label", limit: -1 },
+    });
+  } catch {
+    return { data: { data: [] } };
+  }
+}
 async function load() {
   loading.value = true;
   error.value = "";
   try {
-    const [items, activity, field, templateItems] = await Promise.all([
-      loadProductItems(),
-      api.get("/activity", {
-        params: {
-          "filter[collection][_eq]": "product_page_translations",
-          fields: "item,user.first_name,user.last_name,user.email",
-          sort: "-timestamp",
-          limit: 500,
-        },
-      }),
-      api.get("/fields/product_pages/wiki_doc"),
-      loadTemplateItems(),
-    ]);
+    const [items, activity, field, templateItems, menuItems] =
+      await Promise.all([
+        loadProductItems(),
+        api.get("/activity", {
+          params: {
+            "filter[collection][_eq]": "product_page_translations",
+            fields: "item,user.first_name,user.last_name,user.email",
+            sort: "-timestamp",
+            limit: 500,
+          },
+        }),
+        api.get("/fields/product_pages/wiki_doc"),
+        loadTemplateItems(),
+        loadMenuItems(),
+      ]);
     products.value = items.data.data || [];
     wikiChoices.value = field.data.data?.meta?.options?.choices || [];
     templates.value = templateItems.data.data || [];
+    menuEntries.value = menuItems.data.data || [];
     const map: Record<string, string> = {};
     for (const entry of activity.data.data || []) {
       if (map[entry.item]) continue;
@@ -769,7 +889,7 @@ async function createProduct() {
   const wikiDoc =
     createForm.value.wikiMode === "custom"
       ? normalizeWikiDoc(createForm.value.customWikiDoc)
-      : createForm.value.wikiDoc;
+      : createForm.value.wikiDoc || selectedMenuWikiDoc.value;
   if (!wikiDoc) {
     createError.value =
       createForm.value.wikiMode === "custom"
@@ -841,11 +961,13 @@ async function createProduct() {
       wikiMode: "existing",
       wikiDoc: "",
       customWikiDoc: "",
+      pageSlug: "",
       templateId: "",
       zh: true,
       en: true,
     };
     selectedWikiSegments.value = [];
+    selectedMenuPath.value = "";
     await load();
     if (first) edit(first);
   } catch (err: any) {
@@ -857,6 +979,40 @@ async function createProduct() {
 }
 function edit(item: Translation) {
   window.location.href = `/admin/product-content/${encodeURIComponent(item.id)}`;
+}
+function openDeleteDialog(row: { product: Product; translation: Translation }) {
+  deleteError.value = "";
+  deleteTarget.value = row;
+}
+function closeDeleteDialog() {
+  if (deleting.value) return;
+  deleteTarget.value = null;
+  deleteError.value = "";
+}
+async function deleteProductPage() {
+  const target = deleteTarget.value;
+  if (!target || deleting.value) return;
+  deleting.value = true;
+  deleteError.value = "";
+  try {
+    await api.delete(
+      `/items/product_pages/${encodeURIComponent(target.product.id)}`,
+    );
+    products.value = products.value.filter(
+      (product) => product.id !== target.product.id,
+    );
+    deleteTarget.value = null;
+    deleteNotice.value = "产品页面已删除";
+    if (deleteNoticeTimer) clearTimeout(deleteNoticeTimer);
+    deleteNoticeTimer = setTimeout(() => {
+      deleteNotice.value = "";
+    }, 3000);
+  } catch (err: any) {
+    deleteError.value =
+      err?.response?.data?.errors?.[0]?.message || err?.message || "删除失败";
+  } finally {
+    deleting.value = false;
+  }
 }
 function openMenu() {
   window.location.href = "/admin/product-content/menu";
@@ -975,6 +1131,26 @@ onMounted(() => {
 }
 .pc-action {
   text-align: right !important;
+}
+.pc-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.pc-delete-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 9px;
+  border: 1px solid #d94b59;
+  border-radius: var(--theme--border-radius);
+  background: transparent;
+  color: #c52f40;
+  cursor: pointer;
+}
+.pc-delete-button:hover {
+  background: #fff0f2;
 }
 .pc-status {
   display: inline-block;
@@ -1115,6 +1291,57 @@ onMounted(() => {
 }
 .pc-modal-card footer .v-button:not(.secondary) {
   color: #fff;
+}
+.pc-delete-dialog dl {
+  margin: 18px 0 0;
+  border: 1px solid var(--theme--border-color);
+  border-radius: var(--theme--border-radius);
+}
+.pc-delete-dialog dl > div {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 12px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--theme--border-color);
+}
+.pc-delete-dialog dl > div:last-child {
+  border-bottom: 0;
+}
+.pc-delete-dialog dt {
+  color: var(--theme--foreground-subdued);
+}
+.pc-delete-dialog dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.pc-delete-confirm {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--theme--border-radius);
+  background: #c52f40;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pc-delete-confirm:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+.pc-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: var(--theme--border-radius);
+  background: #237b4b;
+  color: #fff;
+  box-shadow: 0 12px 35px #0003;
 }
 @media (max-width: 900px) {
   .pc-search {
@@ -1502,5 +1729,17 @@ onMounted(() => {
   white-space: normal;
   word-break: break-word;
   color: #bb3442;
+}
+.pc-clickable-row {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.pc-clickable-row:hover,
+.pc-clickable-row:focus-visible {
+  background: var(--theme--background-normal);
+}
+.pc-clickable-row:focus-visible {
+  outline: 2px solid var(--theme--primary);
+  outline-offset: -2px;
 }
 </style>
