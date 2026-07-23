@@ -69,10 +69,17 @@ jobs:
       - name: Update Docusaurus
         working-directory: /data/wiki-cms-main
         run: |
-          sudo systemctl stop docusaurus
-          rm -fr /data/wiki-cms-main/* || echo "remove /data/wiki-cms-main/node_modules failed in case of"
-          cp -fr "${GITHUB_WORKSPACE}/." /data/wiki-cms-main/
+          WIKIDIR="/data/wiki-cms/wiki-cms-main-$(date -I)-$(date +%s)/"
+          sudo chown -R wiki /data/wiki-cms
+          # we need .nvm directory
+          cp -a /data/wiki-cms-main ${WIKIDIR}
+          rm -fr ${WIKIDIR}/*
+          cp -fr "${GITHUB_WORKSPACE}/."  ${WIKIDIR}
+          ln -fsn ${WIKIDIR} /data/wiki-cms-main
+          sudo chown -R wiki /data/wiki-cms-main
           sudo systemctl restart docusaurus
+          # Record Version
+          echo "${WIKIDIR}" >>/data/wiki-cms/version.log
 
       - name: Build Wiki CMS, migrate Directus and restart
         env:
