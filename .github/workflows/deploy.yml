@@ -38,12 +38,51 @@ jobs:
           yarn run build
           sudo systemctl restart docusaurus
 
-      - name: Build Wiki-cms & Update Directus
-        working-directory: /data/wiki-cms-main/cms
+      - name: Build Wiki CMS, migrate Directus and restart
+        working-directory: /data/wiki-cms-main
         run: |
           export NVM_DIR="$HOME/.nvm"
           [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-          cp -fr /data/actions-runner/.env  .
+
+          corepack enable
+          corepack prepare yarn@4.17.1 --activate
+
+          # Directus Compose reads its environment from cms/.env.
+          cp -f /data/actions-runner/.env cms/.env
+
+          # Build the latest Studio module before restarting Directus.
+          yarn cms:extensions:build
           yarn cms:up
-          yarn cms:bootstrap
+
+          # Wait until Directus can accept schema and permission migrations.
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8055/server/health | grep -q '"status":"ok"'; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              echo "Directus did not become healthy before migration"
+              docker compose -f cms/docker-compose.yml --env-file cms/.env logs --tail=200 directus
+              exit 1
+            fi
+            sleep 2
+          done
+
+          # Idempotent migration: fields, policies, Wiki choices and templates.
+          yarn cms:migrate
+
+          # Reload extensions and permission caches after migration.
+          docker compose -f cms/docker-compose.yml --env-file cms/.env restart directus
+
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8055/server/health | grep -q '"status":"ok"'; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              echo "Directus did not become healthy after migration"
+              docker compose -f cms/docker-compose.yml --env-file cms/.env logs --tail=200 directus
+              exit 1
+            fi
+            sleep 2
+          done
+
           sudo systemctl restart wiki-cms
