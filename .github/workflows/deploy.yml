@@ -17,16 +17,22 @@ jobs:
       #   GnuTLS recv error (-110): The TLS connection was non-properly terminated
       # Prefer SSH; fall back to HTTPS with retries + HTTP/1.1.
       - name: Checkout repository
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eux
-          DEST="${GITHUB_WORKSPACE}"
+          #Safely assign default values using ${VAR:-default}
+          DEST="${GITHUB_WORKSPACE:-/data/actions-runner/_work/wiki-cms/wiki-cms}"
           BRANCH="${GITHUB_REF_NAME:-main}"
-          REPO="${GITHUB_REPOSITORY}"
+          REPO="${GITHUB_REPOSITORY:-bigtreetech-beta/wiki-cms}"
+          TOKEN="${GITHUB_TOKEN:-}"
+          
           SSH_URL="git@github.com:${REPO}.git"
-          HTTPS_URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${REPO}.git"
+          HTTPS_URL="https://x-access-token:${TOKEN}@github.com/${REPO}.git"
 
           git config --global http.version HTTP/1.1
           git config --global http.postBuffer 524288000
+          
           mkdir -p "$DEST"
           cd "$DEST"
 
