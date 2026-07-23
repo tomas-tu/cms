@@ -479,16 +479,23 @@ async function load() {
     const response = await api.get(`/items/product_page_translations/${id}`, {
       params: { fields: "*" },
     });
-    const templateResponse = await api.get("/items/product_content_templates", {
-      params: {
-        fields: "id,name,description,content_html,content_html_en",
-        "filter[status][_eq]": true,
-        sort: "sort,name",
-        limit: -1,
-      },
-    });
     const item = response.data.data;
-    templates.value = templateResponse.data.data || [];
+    try {
+      const templateResponse = await api.get(
+        "/items/product_content_templates",
+        {
+          params: {
+            fields: "id,name,description,content_html,content_html_en",
+            "filter[status][_eq]": true,
+            sort: "sort,name",
+            limit: -1,
+          },
+        },
+      );
+      templates.value = templateResponse.data.data || [];
+    } catch {
+      templates.value = [];
+    }
     title.value = item.title || "产品内容编辑";
     language.value = item.languages_code;
     pageId.value =
