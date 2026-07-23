@@ -76,6 +76,8 @@ jobs:
       - name: Build Wiki CMS, migrate Directus and restart
         working-directory: /data/wiki-cms-main
         run: |
+          whoami
+          pwd
           export NVM_DIR="$HOME/.nvm"
           [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
