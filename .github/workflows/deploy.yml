@@ -116,3 +116,10 @@ jobs:
           yarn cms:migrate
           # we using wiki-cms service to run "/usr/bin/docker compose -f cms/docker-compose.yml --env-file cms/.env up -d" command
           sudo systemctl restart wiki-cms
+          
+      - name: Delete History Directory
+        working-directory: /data/wiki-cms
+        run: |
+           lastversion=$(sed -n '11p' version.log)
+           [ -z ${lastversion} ] && exit 0
+           [ -d ${lastversion} ] && rm -fr ${lastversion}
