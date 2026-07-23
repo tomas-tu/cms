@@ -70,7 +70,7 @@ jobs:
         working-directory: /data/wiki-cms-main
         run: |          
           WIKIDIR="/data/wiki-cms/wiki-cms-main-$(date -I)-$(date +%s)/"
-          sudo chown -R wiki /data/wiki-cms
+          sudo chown -R wiki /data
           mkdir -p ${WIKIDIR}
           # we need .nvm directory 
           cp -fr /data/wiki-cms-main/.nvm  ${WIKIDIR}
