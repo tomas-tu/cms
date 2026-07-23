@@ -76,10 +76,8 @@ jobs:
       - name: Build Wiki CMS, migrate Directus and restart
         working-directory: /data/wiki-cms-main
         run: |
-          whoami
-          pwd
+          set -eux
           export NVM_DIR="$HOME/.nvm"
-          echo "--${NVM_DIR}--"
           [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
           corepack enable
