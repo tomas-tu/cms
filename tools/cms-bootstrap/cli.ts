@@ -12,6 +12,7 @@ import { scanWikiDocPages, toDirectusChoices } from "./scan-docs";
 import { syncWikiDocField } from "./sync-slugs";
 import { enableProductPagesPreview } from "./enable-preview";
 import { localizeAdminMenus } from "./localize-admin";
+import { syncProductContentPermissions } from "./sync-permissions";
 
 const ROOT = path.resolve(__dirname, "../..");
 const FIXTURES_DIR = path.join(ROOT, "cms/fixtures");
@@ -648,6 +649,7 @@ async function main() {
   await enableProductPagesPreview(accessToken);
   await localizeAdminMenus(accessToken);
   await enableProductContentModule(accessToken);
+  await syncProductContentPermissions(accessToken);
 
   // Prefer demo page for admin UX; also import sense-pro template fields if present
   for (const file of ["panda-sense-pro-cms.json", "panda-sense-pro.json"]) {
