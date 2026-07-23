@@ -29,6 +29,7 @@ yarn-error.log*
 .yarn/install-state.gz
 .yarn/cache
 package-lock.json
+!cms/extensions/directus-extension-module-product-content/package-lock.json
 
 # python
 venv

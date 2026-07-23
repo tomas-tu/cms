@@ -9,24 +9,27 @@ on:
 jobs:
   deploy:
     runs-on: self-hosted
-
-
-
     steps:
       # Self-hosted runners in this environment often fail HTTPS clone with:
       #   GnuTLS recv error (-110): The TLS connection was non-properly terminated
       # Prefer SSH; fall back to HTTPS with retries + HTTP/1.1.
       - name: Checkout repository
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eux
-          DEST="${GITHUB_WORKSPACE}"
+          #Safely assign default values using ${VAR:-default}
+          DEST="${GITHUB_WORKSPACE:-/data/actions-runner/_work/wiki-cms/wiki-cms}"
           BRANCH="${GITHUB_REF_NAME:-main}"
-          REPO="${GITHUB_REPOSITORY}"
+          REPO="${GITHUB_REPOSITORY:-bigtreetech-beta/wiki-cms}"
+          TOKEN="${GITHUB_TOKEN:-}"
+          
           SSH_URL="git@github.com:${REPO}.git"
-          HTTPS_URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${REPO}.git"
+          HTTPS_URL="https://x-access-token:${TOKEN}@github.com/${REPO}.git"
 
           git config --global http.version HTTP/1.1
           git config --global http.postBuffer 524288000
+          
           mkdir -p "$DEST"
           cd "$DEST"
 
@@ -51,13 +54,7 @@ jobs:
           fi
           git log -1 --oneline
 
-      - name: Clean WorkSpace
-        run: |
-          rm -fr /data/wiki-cms-main/* || echo "remove /data/wiki-cms-main/node_modules failed in case of"
-          cp -fr "${GITHUB_WORKSPACE}/." /data/wiki-cms-main/
-      
-      - name: Build Wiki & Update Docusaurus
-        working-directory: /data/wiki-cms-main
+      - name: Build Wiki
         run: |
           export NVM_DIR="$HOME/.nvm"
           [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
@@ -65,17 +62,23 @@ jobs:
           # Repo uses Yarn Berry (see packageManager / yarn.lock). Avoid Yarn 1.
           corepack enable
           corepack prepare yarn@4.17.1 --activate
-
-          # Stale .docusaurus (e.g. from a prior dev build) can leave Debug*
-          # routes that fail production webpack resolution.
           rm -rf .docusaurus build
           yarn install --immutable
           yarn run build
+      
+      - name: Update Docusaurus
+        working-directory: /data/wiki-cms-main
+        run: |
+          rm -fr /data/wiki-cms-main/* || echo "remove /data/wiki-cms-main/node_modules failed in case of"
+          cp -fr "${GITHUB_WORKSPACE}/." /data/wiki-cms-main/
           sudo systemctl restart docusaurus
 
       - name: Build Wiki CMS, migrate Directus and restart
+        env:
+          npm_config_cache: /data/wiki-cms-main/.npm
         working-directory: /data/wiki-cms-main
         run: |
+          set -eux
           export NVM_DIR="$HOME/.nvm"
           [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
@@ -88,7 +91,7 @@ jobs:
           # Build the latest Studio module before restarting Directus.
           yarn cms:extensions:build
           yarn cms:up
-
+          yarn cms:bootstrap
           # Wait until Directus can accept schema and permission migrations.
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8055/server/health | grep -q '"status":"ok"'; then
@@ -101,23 +104,8 @@ jobs:
             fi
             sleep 2
           done
-
           # Idempotent migration: fields, policies, Wiki choices and templates.
           yarn cms:migrate
-
-          # Reload extensions and permission caches after migration.
-          docker compose -f cms/docker-compose.yml --env-file cms/.env restart directus
-
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8055/server/health | grep -q '"status":"ok"'; then
-              break
-            fi
-            if [ "$attempt" -eq 30 ]; then
-              echo "Directus did not become healthy after migration"
-              docker compose -f cms/docker-compose.yml --env-file cms/.env logs --tail=200 directus
-              exit 1
-            fi
-            sleep 2
-          done
-
+          # we using wiki-cms service to run "/usr/bin/docker compose -f cms/docker-compose.yml --env-file cms/.env up -d" command
           sudo systemctl restart wiki-cms
+          sudo systemctl status wiki-cms
