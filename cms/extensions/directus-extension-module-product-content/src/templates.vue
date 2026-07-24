@@ -65,7 +65,17 @@
       <div class="tm-form">
         <header>
           <h2>{{ form.id ? "修改模板" : "新增模板" }}</h2>
-          <button @click="showForm = false">×</button>
+          <div class="tm-form-header-actions">
+            <v-button secondary small @click="showForm = false">取消</v-button>
+            <v-button small :loading="saving" @click="save">保存模板</v-button>
+            <button
+              class="tm-modal-close"
+              aria-label="关闭"
+              @click="showForm = false"
+            >
+              ×
+            </button>
+          </div>
         </header>
         <label
           >模板名称 <em>*</em
@@ -76,7 +86,7 @@
           <div class="tm-url-input">
             <input
               v-model="form.source_url"
-              placeholder="http://localhost:3000/zh/docs/..."
+              placeholder="http://domain:port/zh/docs/..."
               @blur="generateFromUrl(false)"
             />
             <v-button
@@ -88,8 +98,9 @@
             >
           </div>
           <small
-            >输入 Wiki
-            页面地址后会自动提取中英文正文，也可以点击按钮重新生成。</small
+            >输入完整 Wiki 页面地址，例如
+            http://domain:port/zh/docs/...；domain:port 由部署环境的
+            CMS_WIKI_BASE_URL 配置。</small
           >
         </label>
         <v-notice v-if="generateMessage" :type="generateMessage.type">
@@ -111,10 +122,6 @@
           ><input v-model="form.status" type="checkbox" />
           在新增页面时启用</label
         >
-        <footer>
-          <v-button secondary @click="showForm = false">取消</v-button
-          ><v-button :loading="saving" @click="save">保存模板</v-button>
-        </footer>
       </div>
     </div>
     <div v-if="previewItem" class="tm-modal" @click.self="previewItem = null">
@@ -135,7 +142,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useApi } from "@directus/extensions-sdk";
-const WIKI_ORIGIN = "http://localhost:3000";
+const DEFAULT_WIKI_ORIGIN = "https://wiki.bq3d.com";
 type Template = {
   id: number;
   name: string;
@@ -169,21 +176,29 @@ const empty = () => ({
   sort: templates.value.length + 1,
 });
 const form = ref<Template>(empty());
-function resolvePreviewAssets(content: string) {
+function resolvePreviewAssets(content: string, sourceUrl?: string) {
+  let wikiOrigin = DEFAULT_WIKI_ORIGIN;
+  try {
+    if (sourceUrl) wikiOrigin = new URL(sourceUrl).origin;
+    else if (["localhost", "127.0.0.1"].includes(window.location.hostname))
+      wikiOrigin = "http://localhost:3000";
+  } catch {
+    // Keep the production Wiki fallback for an incomplete URL.
+  }
   const template = document.createElement("template");
   template.innerHTML = content;
   template.content.querySelectorAll("img").forEach((image) => {
     const source = image.getAttribute("src") || "";
     if (/^\/(?:zh|en)\/assets\//.test(source)) {
-      image.setAttribute("src", `${WIKI_ORIGIN}${source}`);
+      image.setAttribute("src", `${wikiOrigin}${source}`);
       return;
     }
-    if (
-      source.startsWith("http://localhost:8055/zh/assets/") ||
-      source.startsWith("http://localhost:8055/en/assets/")
-    ) {
+    try {
       const url = new URL(source);
-      image.setAttribute("src", `${WIKI_ORIGIN}${url.pathname}${url.search}`);
+      if (/^\/(?:zh|en)\/assets\//.test(url.pathname))
+        image.setAttribute("src", `${wikiOrigin}${url.pathname}${url.search}`);
+    } catch {
+      // Ignore non-URL values; the browser will render them as supplied.
     }
   });
   return template.innerHTML;
@@ -194,6 +209,7 @@ const previewHtml = computed(() =>
       "{{title}}",
       "示例产品名称",
     ),
+    previewItem.value?.source_url,
   ),
 );
 async function load() {
@@ -404,16 +420,28 @@ onMounted(load);
 }
 .tm-modal header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 16px;
 }
 .tm-modal h2 {
   margin: 0;
 }
-.tm-modal header button {
+.tm-modal header > button,
+.tm-modal-close {
   border: 0;
   background: transparent;
   color: inherit;
   font-size: 24px;
+}
+.tm-form-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tm-form-header-actions .tm-modal-close {
+  margin-left: 2px;
+  cursor: pointer;
 }
 .tm-form label {
   display: flex;
@@ -454,11 +482,6 @@ onMounted(load);
 .tm-form label.tm-check {
   flex-direction: row;
   align-items: center;
-}
-.tm-form > footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }
 .tm-preview header p {
   margin: 4px 0;
