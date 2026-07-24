@@ -43,7 +43,7 @@ const allowedWikiUrl = (rawUrl, env = {}) => {
   const isConfiguredWiki = configuredOrigins.includes(url.origin);
   if (!['http:', 'https:'].includes(url.protocol) || (!isLocalWiki && !isConfiguredWiki)) {
     const error = new Error(
-      `只支持正式 Wiki ${configuredOrigins[0]} 或本地 http://localhost:3000 的页面`,
+      `该地址不在允许的 Wiki domain:port 中，请使用 ${configuredOrigins.join('、')} 的文档页面`,
     );
     error.status = 400;
     throw error;

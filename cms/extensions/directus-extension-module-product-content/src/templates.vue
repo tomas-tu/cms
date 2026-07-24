@@ -86,7 +86,7 @@
           <div class="tm-url-input">
             <input
               v-model="form.source_url"
-              placeholder="https://wiki.bq3d.com/zh/docs/..."
+              placeholder="http://domain:port/zh/docs/..."
               @blur="generateFromUrl(false)"
             />
             <v-button
@@ -98,8 +98,9 @@
             >
           </div>
           <small
-            >输入 Wiki
-            页面地址后会自动提取中英文正文，也可以点击按钮重新生成。</small
+            >输入完整 Wiki 页面地址，例如
+            http://domain:port/zh/docs/...；domain:port 由部署环境的
+            CMS_WIKI_BASE_URL 配置。</small
           >
         </label>
         <v-notice v-if="generateMessage" :type="generateMessage.type">

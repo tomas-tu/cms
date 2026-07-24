@@ -114,6 +114,21 @@ jobs:
           done
           # Idempotent migration: fields, policies, Wiki choices and templates.
           yarn cms:migrate
+          # Extension files are bind-mounted. `compose up -d` does not restart an
+          # existing Directus container, so the endpoint would keep running the
+          # previous JavaScript bundle until the process is explicitly restarted.
+          docker compose -f cms/docker-compose.yml --env-file cms/.env restart directus
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8055/server/health | grep -q '"status":"ok"'; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              echo "Directus did not become healthy after extension restart"
+              docker compose -f cms/docker-compose.yml --env-file cms/.env logs --tail=200 directus
+              exit 1
+            fi
+            sleep 2
+          done
           # we using wiki-cms service to run "/usr/bin/docker compose -f cms/docker-compose.yml --env-file cms/.env up -d" command
           sudo systemctl restart wiki-cms
           
