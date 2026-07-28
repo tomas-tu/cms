@@ -1,44 +1,41 @@
-# this workflow use as pull request check 
+# Pull request checks: format + wiki build
 
 name: wiki-PR-build-workflow
 
 on:
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
     paths:
-      - 'docs/**'
-      - 'i18n/**'
-      - 'blog/**'
-      - 'src/**'
-      - 'static/**'
-      - '.github/workflows/**'
-      - 'docusaurus.config.ts'
-      - 'package.json'
-      - 'sidebars.ts'
+      - "wiki/**"
+      - "cms/**"
+      - "tools/**"
+      - ".github/workflows/**"
+      - "package.json"
+      - ".prettierrc.json"
+      - ".prettierignore"
 
 jobs:
   lint:
-    name: Build wiki
-    
+    name: Format check + build wiki
     runs-on: ubuntu-latest
-
     steps:
-    - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
 
-    - name: Run Meow Linter
-      uses: Neko-vecter/meow-lint@v1.0.4
-      with:
-        github_token: ${{ github.token }}
-          
-    - name: Use Node.js
-      uses: actions/setup-node@v6
-      with:
-        node-version: '24.x'
-        
-      # init yarn 
-    - name: Install dependencies
-      run: yarn
+      - name: Run Meow Linter
+        uses: Neko-vecter/meow-lint@v1.0.4
+        with:
+          github_token: ${{ github.token }}
 
-      # build 
-    - name: build wiki 
-      run: yarn run build
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24.x"
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Prettier check
+        run: yarn format:check
+
+      - name: Build wiki
+        run: yarn wiki:build

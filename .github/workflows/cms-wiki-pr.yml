@@ -1,0 +1,173 @@
+# CMS button → generate content → open PR on public wiki repo
+
+name: cms-wiki-pr
+
+on:
+  repository_dispatch:
+    types: [cms-wiki-pr]
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "Product page slug (optional; empty = all approved)"
+        required: false
+        type: string
+      translation_id:
+        description: "Directus translation id (optional)"
+        required: false
+        type: string
+      source:
+        description: "Content source"
+        required: true
+        default: directus
+        type: choice
+        options:
+          - directus
+          - fixture
+
+permissions:
+  contents: read
+
+jobs:
+  open-wiki-pr:
+    name: Open content PR on wiki repo
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve wiki token
+        id: auth
+        env:
+          WIKI_CONTENT_TOKEN: ${{ secrets.WIKI_CONTENT_TOKEN }}
+          GITHUB_CONTENT_TOKEN: ${{ secrets.GITHUB_CONTENT_TOKEN }}
+        run: |
+          TOKEN="${WIKI_CONTENT_TOKEN:-$GITHUB_CONTENT_TOKEN}"
+          if [ -z "$TOKEN" ]; then
+            echo "Missing WIKI_CONTENT_TOKEN / GITHUB_CONTENT_TOKEN"
+            exit 1
+          fi
+          echo "::add-mask::$TOKEN"
+          echo "WIKI_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+
+      - name: Checkout CMS repo
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24.x"
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Resolve payload
+        id: payload
+        env:
+          GITHUB_WIKI_REPOSITORY: ${{ secrets.GITHUB_WIKI_REPOSITORY }}
+        run: |
+          SLUG="${{ github.event.client_payload.slug || github.event.inputs.slug || '' }}"
+          TID="${{ github.event.client_payload.translation_id || github.event.inputs.translation_id || '' }}"
+          SOURCE="${{ github.event.client_payload.source || github.event.inputs.source || 'directus' }}"
+          WIKI_REPO="${{ github.event.client_payload.wiki_repository || '' }}"
+          if [ -z "$WIKI_REPO" ]; then
+            WIKI_REPO="${GITHUB_WIKI_REPOSITORY:-tomas-tu/btt-wiki}"
+          fi
+          MODE="${{ github.event.client_payload.mode || 'publish' }}"
+          {
+            echo "slug=$SLUG"
+            echo "translation_id=$TID"
+            echo "source=$SOURCE"
+            echo "wiki_repo=$WIKI_REPO"
+            echo "mode=$MODE"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Pull approved CMS content into wiki/
+        env:
+          DIRECTUS_URL: ${{ secrets.DIRECTUS_URL }}
+          DIRECTUS_TOKEN: ${{ secrets.DIRECTUS_TOKEN }}
+        run: |
+          ARGS=(--env=prod --source="${{ steps.payload.outputs.source }}" --apply)
+          if [ -n "${{ steps.payload.outputs.slug }}" ]; then
+            ARGS+=(--slug "${{ steps.payload.outputs.slug }}")
+          fi
+          yarn cms:pull "${ARGS[@]}"
+
+      - name: Checkout public wiki repository
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ steps.payload.outputs.wiki_repo }}
+          token: ${{ env.WIKI_TOKEN }}
+          path: _wiki_target
+
+      - name: Map generated pages into wiki repo layout
+        run: |
+          set -eux
+          python3 <<'PY'
+          import json, shutil
+          from pathlib import Path
+
+          root = Path('.')
+          target = root / '_wiki_target'
+          manifest = root / 'cms' / 'last-run-prod.json'
+          files = []
+          if manifest.exists():
+              data = json.loads(manifest.read_text(encoding='utf-8'))
+              files = data.get('files') or []
+
+          copied = []
+
+          def copy_tree(src: Path, dest: Path):
+              if not src.exists():
+                  return
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              if src.is_dir():
+                  if dest.exists():
+                      shutil.rmtree(dest)
+                  shutil.copytree(src, dest)
+              else:
+                  shutil.copy2(src, dest)
+              copied.append(str(dest.relative_to(target)).replace('\\', '/'))
+
+          if not files:
+              raise SystemExit('No files in cms/last-run-prod.json; nothing to PR')
+
+          for rel in files:
+              src = root / rel
+              if not src.exists():
+                  print(f'skip missing {rel}')
+                  continue
+              parts = Path(rel).parts
+              dest_rel = Path(*parts[1:]) if parts and parts[0] == 'wiki' else Path(rel)
+              copy_tree(src, target / dest_rel)
+              if src.suffix in {'.md', '.mdx'}:
+                  img = src.parent / 'img'
+                  if img.is_dir():
+                      copy_tree(img, target / dest_rel.parent / 'img')
+
+          out = root / '_wiki_changed.json'
+          out.write_text(json.dumps({'copied': copied}, indent=2), encoding='utf-8')
+          print(f'copied {len(copied)} paths')
+          if not copied:
+              raise SystemExit('No generated wiki files to PR')
+          PY
+
+      - name: Create pull request on wiki repo
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ env.WIKI_TOKEN }}
+          path: _wiki_target
+          branch: cms/${{ steps.payload.outputs.slug || 'content' }}-${{ github.run_id }}
+          base: main
+          delete-branch: true
+          title: "content: CMS ${{ steps.payload.outputs.mode }} ${{ steps.payload.outputs.slug || 'approved pages' }}"
+          commit-message: "content: generate from CMS (${{ steps.payload.outputs.slug || 'batch' }})"
+          body: |
+            ## Summary
+            Generated from Directus (**审核通过**) via CMS button / `cms-wiki-pr`.
+
+            | Field | Value |
+            | --- | --- |
+            | slug | `${{ steps.payload.outputs.slug }}` |
+            | translation_id | `${{ steps.payload.outputs.translation_id }}` |
+            | mode | `${{ steps.payload.outputs.mode }}` |
+            | source | `${{ steps.payload.outputs.source }}` |
+
+            After merge, wiki CI should deploy and notify CMS to mark `published`
+            (`repository_dispatch` event `cms-wiki-merged`).

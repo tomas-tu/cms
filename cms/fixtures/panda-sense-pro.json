@@ -29,7 +29,10 @@
         { "label": "MCU", "value": "ESP32-S3-WROOM-1-N16R8" },
         { "label": "电流", "value": "0.52A（峰值0.64A）" },
         { "label": "逻辑电压", "value": "3.3V" },
-        { "label": "扩展功能及接口", "value": "I2C接口(可接Panda Sense模块)，重置按键(可恢复出厂设置)" }
+        {
+          "label": "扩展功能及接口",
+          "value": "I2C接口(可接Panda Sense模块)，重置按键(可恢复出厂设置)"
+        }
       ],
       "features": [
         "功能大幅度提升，不仅能测试温湿度，还可以检测PM2.5，CO2，甲醛，TVOC等",
@@ -84,12 +87,18 @@
       "download_url": "https://github.com/bigtreetech/PandaSensePro",
       "introduction": "BIQU Panda Sense Pro is an 8-in-1 air quality monitoring module that tracks temperature, humidity, PM2.5, PM10, CO₂, formaldehyde, eTVOC, and AQI in real time, helping you better understand the air around your home, workspace, or 3D printing area.",
       "specs": [
-        { "label": "Printed Housing Dimensions", "value": "117.12mm x 79.78mm x 73.67mm" },
+        {
+          "label": "Printed Housing Dimensions",
+          "value": "117.12mm x 79.78mm x 73.67mm"
+        },
         { "label": "Power Input", "value": "USB-C DC5V 2A" },
         { "label": "MCU", "value": "ESP32-S3-WROOM-1-N16R8" },
         { "label": "Current", "value": "0.52A (0.64A peak)" },
         { "label": "Logic Voltage", "value": "3.3V" },
-        { "label": "Additional Interfaces", "value": "I2C interface (compatible with Panda Sense module), reset button (for factory reset)" }
+        {
+          "label": "Additional Interfaces",
+          "value": "I2C interface (compatible with Panda Sense module), reset button (for factory reset)"
+        }
       ],
       "features": [
         "Monitor 8 key air metrics, including temperature, humidity, PM2.5, PM10, CO2, formaldehyde, TVOC, and AQI.",

@@ -24,7 +24,7 @@ def main():
 
     args = parser.parse_args()
 
-    DOCS_FOLDER = Path("docs").resolve()
+    DOCS_FOLDER = Path("wiki/docs").resolve()
 
     for f in args.input:
         file_path = Path(f).resolve()
@@ -35,10 +35,10 @@ def main():
         try:
             file_path.relative_to(DOCS_FOLDER)
         except ValueError:
-            raise ValueError(f"Invalid input: {file_path} is not under docs/")
+            raise ValueError(f"Invalid input: {file_path} is not under wiki/docs/")
 
     # build_middleware_base = "i18n_middleware"
-    build_middleware_base = "i18n"
+    build_middleware_base = "wiki/i18n"
     build_cache_base = ".build_cache"
     lang_list = ["en"]
 

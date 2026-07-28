@@ -1,0 +1,53 @@
+.workflowBadge,
+.status {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.workflowBadge.editing,
+.status.editing {
+  background: #e8eaed;
+  color: #666;
+}
+.workflowBadge.draft,
+.status.draft {
+  background: #e9edf3;
+  color: #5d6570;
+}
+.workflowBadge.pending_review,
+.status.pending_review {
+  background: #fff1d9;
+  color: #b87516;
+}
+.workflowBadge.approved,
+.status.approved {
+  background: #e5efff;
+  color: #3473c7;
+}
+.workflowBadge.published,
+.status.published {
+  background: #e2f3e4;
+  color: #31813a;
+}
+.editorHeader button.completeButton {
+  background: #c98520;
+}
+.editorHeader button.approveButton {
+  background: #3473c7;
+}
+.listHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.listHeaderActions a {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: var(--ifm-color-primary);
+  color: #fff !important;
+  font-size: 13px;
+  font-weight: 700;
+}

@@ -6,31 +6,31 @@
 
 ## 字段一览
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `slug` | string (unique) | 如 `panda-sense-pro` |
-| `category_path` | string | 如 `panda-series/module` |
-| `sidebar_position` | integer | 写入 frontmatter |
-| `status` | string | `draft` / `ready` / `published` |
-| `translations` | O2M → `product_page_translations` | 中英译文 |
+| 字段               | 类型                              | 说明                            |
+| ------------------ | --------------------------------- | ------------------------------- |
+| `slug`             | string (unique)                   | 如 `panda-sense-pro`            |
+| `category_path`    | string                            | 如 `panda-series/module`        |
+| `sidebar_position` | integer                           | 写入 frontmatter                |
+| `status`           | string                            | `draft` / `ready` / `published` |
+| `translations`     | O2M → `product_page_translations` | 中英译文                        |
 
 ### `product_page_translations`
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `languages_code` | string | `zh-Hans` 或 `en` |
-| `title` | string | 页面标题 |
-| `description` | text | SEO / frontmatter |
-| `hero_image` | file (image) | 主图 |
-| `download_label` | string | 下载链接文案（可空） |
-| `download_url` | string | 下载 URL（可空） |
-| `introduction` | text | 产品简介 |
-| `specs` | JSON | `[{ "label": "...", "value": "..." }]` |
-| `features` | JSON | `["...", "..."]` |
-| `package_image` | file (image) | 包装图（可空） |
-| `package_warning` | text | 包装区提示（可空） |
-| `dimension_image` | file (image) | 尺寸图（可空） |
-| `install_steps` | JSON | `[{ "title", "body", "image"?, "tip"? }]`，`image` 为文件 id 或文件名 |
+| 字段              | 类型         | 说明                                                                  |
+| ----------------- | ------------ | --------------------------------------------------------------------- |
+| `languages_code`  | string       | `zh-Hans` 或 `en`                                                     |
+| `title`           | string       | 页面标题                                                              |
+| `description`     | text         | SEO / frontmatter                                                     |
+| `hero_image`      | file (image) | 主图                                                                  |
+| `download_label`  | string       | 下载链接文案（可空）                                                  |
+| `download_url`    | string       | 下载 URL（可空）                                                      |
+| `introduction`    | text         | 产品简介                                                              |
+| `specs`           | JSON         | `[{ "label": "...", "value": "..." }]`                                |
+| `features`        | JSON         | `["...", "..."]`                                                      |
+| `package_image`   | file (image) | 包装图（可空）                                                        |
+| `package_warning` | text         | 包装区提示（可空）                                                    |
+| `dimension_image` | file (image) | 尺寸图（可空）                                                        |
+| `install_steps`   | JSON         | `[{ "title", "body", "image"?, "tip"? }]`，`image` 为文件 id 或文件名 |
 
 ### 共享 / 顶层图片解析
 
@@ -41,11 +41,11 @@
 
 ## 状态与环境
 
-| status | 测试站 codegen | 正式站 codegen |
-|--------|----------------|----------------|
-| `draft` | 包含 | 排除 |
-| `ready` | 包含 | 排除 |
-| `published` | 包含 | 包含 |
+| status      | 测试站 codegen | 正式站 codegen |
+| ----------- | -------------- | -------------- |
+| `draft`     | 包含           | 排除           |
+| `ready`     | 包含           | 排除           |
+| `published` | 包含           | 包含           |
 
 - **保存** → webhook 触发 `cms-staging` 流水线（拉取 `draft|ready|published`）
 - **发布** → 将 status 设为 `published`，触发 `cms-production`（仅 `published`）

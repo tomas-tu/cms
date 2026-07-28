@@ -54,18 +54,18 @@
                 hasPreviewed ||
                 ['approved', 'published'].includes(workflowStatus),
             }"
-            ><i>3</i>完整预览</span
+            ><i>3</i>当前页预览</span
           ><span
             :class="{
               done: ['approved', 'published'].includes(workflowStatus),
             }"
             ><i>4</i>审核通过</span
           ><span :class="{ done: workflowStatus === 'published' }"
-            ><i>5</i>正式发布</span
+            ><i>5</i>提交 Wiki PR</span
           >
         </div>
         <button class="pe-nav-preview" @click="openFullPreview">
-          <v-icon name="preview" />打开完整预览
+          <v-icon name="preview" />打开当前页预览
         </button>
       </div>
     </template>
@@ -109,13 +109,13 @@
         >审核通过</v-button
       >
       <v-button secondary @click="openFullPreview"
-        ><v-icon name="preview" left />完整预览</v-button
+        ><v-icon name="preview" left />当前页预览</v-button
       >
       <v-button
         v-if="workflowStatus === 'approved'"
         :loading="releasing"
-        @click="confirmPublish"
-        ><v-icon name="rocket_launch" left />发布到正式站</v-button
+        @click="openPublishConfirm"
+        ><v-icon name="merge" left />提交 Wiki PR</v-button
       >
       <v-button
         v-if="workflowStatus === 'published'"
@@ -244,11 +244,6 @@
           <i>● 实时</i>
         </header>
         <div class="pe-wiki-shell">
-          <aside class="pe-wiki-sidebar">
-            <b>Panda Series</b><span>返回首页</span><span>产品系列</span
-            ><span class="current">{{ title }}</span
-            ><span>快速入门</span><span>故障排查</span>
-          </aside>
           <main ref="previewScroll" class="pe-preview-scroll">
             <nav>主页 › Panda Series › Module › {{ title }}</nav>
             <article v-html="html" />
@@ -357,6 +352,49 @@
         </footer>
       </div>
     </div>
+    <div
+      v-if="showPublishConfirm"
+      class="pe-modal"
+      @click.self="!releasing && (showPublishConfirm = false)"
+    >
+      <div class="pe-confirm-dialog">
+        <header>
+          <div>
+            <h2>提交 Wiki 合并请求</h2>
+            <p>确认后将向 Wiki 仓库创建 PR，不会立刻覆盖正式站。</p>
+          </div>
+          <button :disabled="releasing" @click="showPublishConfirm = false">
+            ×
+          </button>
+        </header>
+        <div class="pe-confirm-body">
+          <div class="pe-confirm-icon">
+            <v-icon name="merge" />
+          </div>
+          <div>
+            <b>确认向 Wiki 仓库提交合并请求？</b>
+            <p>
+              将生成当前「审核通过」内容的
+              PR；合并 PR 后才会正式发布，并把状态回写为「已发布」。
+            </p>
+          </div>
+        </div>
+        <ul class="pe-confirm-points">
+          <li>仅提交已审核通过的页面内容</li>
+          <li>可在 GitHub 中继续审阅与合并</li>
+          <li>合并成功后 CMS 状态自动变为已发布</li>
+        </ul>
+        <footer>
+          <v-button
+            secondary
+            :disabled="releasing"
+            @click="showPublishConfirm = false"
+            >取消</v-button
+          >
+          <v-button :loading="releasing" @click="publish">确认提交</v-button>
+        </footer>
+      </div>
+    </div>
     <div v-if="notice" :class="['pe-toast', notice.type]">
       {{ notice.text }}
     </div>
@@ -412,6 +450,7 @@ const showHistory = ref(false),
   showReject = ref(false),
   rejectReason = ref(""),
   rejecting = ref(false),
+  showPublishConfirm = ref(false),
   hasPreviewed = ref(sessionStorage.getItem(`product-previewed:${id}`) === "1");
 const selectedSwitchTemplate = computed(() =>
   templates.value.find(
@@ -446,15 +485,21 @@ function resolveWikiAssets(content: string) {
   const template = document.createElement("template");
   template.innerHTML = content;
   template.content.querySelectorAll("img").forEach((img) => {
-    const src = img.getAttribute("src") || "";
-    if (/^\/(?:zh|en)\/assets\//.test(src))
+    let src = img.getAttribute("src") || "";
+    // Default-locale hashed files live under /zh/assets; /en/assets often 404s.
+    src = src.replace(/\/en\/assets\//g, "/zh/assets/");
+    if (/^\/zh\/assets\//.test(src))
       img.setAttribute("src", `${WIKI_ORIGIN}${src}`);
     else if (
       src.startsWith("http://localhost:8055/zh/assets/") ||
       src.startsWith("http://localhost:8055/en/assets/")
     ) {
-      const url = new URL(src);
+      const url = new URL(src.replace("/en/assets/", "/zh/assets/"));
       img.setAttribute("src", `${WIKI_ORIGIN}${url.pathname}${url.search}`);
+    } else if (src.includes("/en/assets/") || src.includes("/zh/assets/")) {
+      img.setAttribute("src", src.replace(/\/en\/assets\//g, "/zh/assets/"));
+    } else {
+      img.setAttribute("src", src);
     }
   });
   return template.innerHTML;
@@ -463,13 +508,19 @@ function htmlForStorage() {
   const template = document.createElement("template");
   template.innerHTML = editor.value?.innerHTML || "";
   template.content.querySelectorAll("img").forEach((img) => {
-    const src = img.getAttribute("src") || "";
+    let src = img.getAttribute("src") || "";
+    src = src.replace(/\/en\/assets\//g, "/zh/assets/");
     if (
       src.startsWith(`${WIKI_ORIGIN}/zh/assets/`) ||
       src.startsWith(`${WIKI_ORIGIN}/en/assets/`)
     ) {
+      const url = new URL(src.replace("/en/assets/", "/zh/assets/"));
+      img.setAttribute("src", `${url.pathname}${url.search}`);
+    } else if (/^https?:\/\//.test(src) && src.includes("/zh/assets/")) {
       const url = new URL(src);
       img.setAttribute("src", `${url.pathname}${url.search}`);
+    } else {
+      img.setAttribute("src", src);
     }
   });
   return template.innerHTML;
@@ -929,22 +980,16 @@ function openFullPreview() {
     "noopener,noreferrer",
   );
 }
-function confirmPublish() {
+function openPublishConfirm() {
   if (dirty.value) {
-    error.value = "请先保存当前修改，再发布";
+    error.value = "请先保存当前修改，再提交 PR";
     return;
   }
-  if (
-    !window.confirm(
-      "确认发布到正式站？\n\n该操作将触发 CI/CD，把审核通过的内容同步到正式环境。",
-    )
-  )
-    return;
-  publish();
+  showPublishConfirm.value = true;
 }
 async function publish() {
   if (dirty.value) {
-    error.value = "请先保存当前修改，再发布";
+    error.value = "请先保存当前修改，再提交 PR";
     return;
   }
   releasing.value = true;
@@ -954,19 +999,29 @@ async function publish() {
       translation_id: id,
       mode: "publish",
     });
-    toast("success", "已提交正式发布任务，CI/CD 完成后状态会更新为已发布");
+    showPublishConfirm.value = false;
+    toast(
+      "success",
+      "已提交 Wiki PR 任务，可在 GitHub 查看合并请求；合并后状态会更新为已发布",
+    );
   } catch (e: any) {
+    showPublishConfirm.value = false;
     error.value =
       e?.response?.data?.errors?.[0]?.message ||
       e?.response?.data?.message ||
       e?.message ||
-      "发布任务提交失败";
+      "提交 PR 失败";
   } finally {
     releasing.value = false;
   }
 }
 async function rollback() {
-  if (!window.confirm("确认回滚到上一个内容版本并重新发布到正式站？")) return;
+  if (
+    !window.confirm(
+      "确认回滚到上一版本并重新向 Wiki 仓库提交 PR？",
+    )
+  )
+    return;
   releasing.value = true;
   error.value = "";
   try {
@@ -997,7 +1052,7 @@ async function rollback() {
       translation_id: id,
       mode: "rollback",
     });
-    toast("success", "已恢复上一版本并提交重新发布");
+    toast("success", "已恢复上一版本并提交 Wiki PR");
   } catch (e: any) {
     error.value =
       e?.response?.data?.errors?.[0]?.message ||
@@ -1261,32 +1316,8 @@ function toast(type: string, text: string) {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 150px 1fr;
+  grid-template-columns: 1fr;
   overflow: hidden;
-}
-.pe-wiki-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 23px 14px;
-  border-right: 1px solid var(--theme--border-color);
-  background: var(--theme--background);
-  font-size: 11px;
-}
-.pe-wiki-sidebar b {
-  margin-bottom: 10px;
-  font-size: 12px;
-}
-.pe-wiki-sidebar span {
-  padding: 7px 9px;
-  border-radius: 4px;
-  color: var(--theme--foreground-subdued);
-}
-.pe-wiki-sidebar .current {
-  border-left: 2px solid var(--theme--primary);
-  background: var(--theme--primary-background);
-  color: var(--theme--primary);
-  font-weight: 700;
 }
 .pe-preview-scroll {
   overflow: auto;
@@ -1481,9 +1512,6 @@ function toast(type: string, text: string) {
   .pe-resizer {
     display: none;
   }
-  .pe-wiki-sidebar {
-    display: none;
-  }
   .pe-wiki-shell {
     grid-template-columns: 1fr;
   }
@@ -1529,25 +1557,8 @@ function toast(type: string, text: string) {
   color: #47aa5a;
 }
 .pe-wiki-shell,
-.pe-preview-scroll,
-.pe-wiki-sidebar {
+.pe-preview-scroll {
   background: var(--wiki-bg);
-}
-.pe-wiki-sidebar {
-  border-color: var(--wiki-border);
-  color: var(--wiki-text);
-}
-.pe-wiki-sidebar b {
-  color: #111;
-  font-weight: 700;
-}
-.pe-wiki-sidebar span {
-  color: #4c5563;
-}
-.pe-wiki-sidebar .current {
-  border-color: var(--wiki-primary);
-  background: #d9e8e2;
-  color: var(--wiki-primary);
 }
 .pe-preview-scroll > nav {
   color: #718096;
@@ -1627,6 +1638,67 @@ function toast(type: string, text: string) {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 18px;
+}
+.pe-confirm-dialog {
+  width: min(480px, calc(100vw - 30px));
+}
+.pe-confirm-dialog header {
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.pe-confirm-dialog header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.pe-confirm-dialog header p {
+  margin: 6px 0 0;
+  color: var(--theme--foreground-subdued);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pe-confirm-body {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--theme--border-color);
+  border-radius: 8px;
+  background: var(--theme--background-subdued, #f6f7f9);
+}
+.pe-confirm-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--theme--primary) 16%, transparent);
+  color: var(--theme--primary);
+}
+.pe-confirm-body b {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.pe-confirm-body p {
+  margin: 0;
+  color: var(--theme--foreground-subdued);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.pe-confirm-points {
+  margin: 14px 0 0;
+  padding-left: 18px;
+  color: var(--theme--foreground-subdued);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.pe-confirm-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
 }
 .pe-nav {
   display: flex;

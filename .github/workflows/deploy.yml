@@ -23,13 +23,13 @@ jobs:
           BRANCH="${GITHUB_REF_NAME:-main}"
           REPO="${GITHUB_REPOSITORY:-bigtreetech-beta/wiki-cms}"
           TOKEN="${GITHUB_TOKEN:-}"
-          
+
           SSH_URL="git@github.com:${REPO}.git"
           HTTPS_URL="https://x-access-token:${TOKEN}@github.com/${REPO}.git"
 
           git config --global http.version HTTP/1.1
           git config --global http.postBuffer 524288000
-          
+
           mkdir -p "$DEST"
           cd "$DEST"
 
@@ -62,13 +62,13 @@ jobs:
           # Repo uses Yarn Berry (see packageManager / yarn.lock). Avoid Yarn 1.
           corepack enable
           corepack prepare yarn@4.17.1 --activate
-          rm -rf .docusaurus build
+          rm -rf wiki/.docusaurus wiki/build .docusaurus build
           yarn install --immutable
           yarn run build
-      
+
       - name: Build Wiki & Update Docusaurus
         working-directory: /data/wiki-cms-main
-        run: |          
+        run: |
           WIKIDIR="/data/wiki-cms/wiki-cms-main-$(date -I)-$(date +%s)/"
           sudo chown -R wiki /data
           mkdir -p ${WIKIDIR}
@@ -131,13 +131,13 @@ jobs:
           done
           # we using wiki-cms service to run "/usr/bin/docker compose -f cms/docker-compose.yml --env-file cms/.env up -d" command
           sudo systemctl restart wiki-cms
-          
+
       - name: Delete History Directory
         working-directory: /data/wiki-cms
         run: |
-           lastversion=$(sed -n '11p' version.log)
-           [ -z ${lastversion} ] && exit 0
-           for version in $(sed -n '11,$p' version.log)
-           do
-               [ -d ${version} ] && rm -fr ${version}
-           done
+          lastversion=$(sed -n '11p' version.log)
+          [ -z ${lastversion} ] && exit 0
+          for version in $(sed -n '11,$p' version.log)
+          do
+              [ -d ${version} ] && rm -fr ${version}
+          done

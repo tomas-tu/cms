@@ -1,0 +1,56 @@
+# Mark Directus translations published after wiki PR is merged
+
+name: cms-mark-published
+
+on:
+  repository_dispatch:
+    types: [cms-wiki-merged]
+  workflow_dispatch:
+    inputs:
+      translation_id:
+        description: "Directus translation id (optional; empty = all approved)"
+        required: false
+        type: string
+
+jobs:
+  mark-published:
+    name: Mark translations published
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update Directus workflow_status
+        env:
+          DIRECTUS_URL: ${{ secrets.DIRECTUS_URL }}
+          DIRECTUS_TOKEN: ${{ secrets.DIRECTUS_TOKEN }}
+          REQUESTED_ID: ${{ github.event.client_payload.translation_id || github.event.inputs.translation_id || '' }}
+        run: |
+          node <<'NODE'
+          const base = process.env.DIRECTUS_URL.replace(/\/$/, '');
+          const headers = {
+            Authorization: `Bearer ${process.env.DIRECTUS_TOKEN}`,
+            'Content-Type': 'application/json',
+          };
+          const requestedId = process.env.REQUESTED_ID || '';
+          const filter = requestedId
+            ? `filter[id][_eq]=${encodeURIComponent(requestedId)}`
+            : 'filter[workflow_status][_eq]=approved';
+          const list = await fetch(
+            `${base}/items/product_page_translations?${filter}&fields=id,workflow_status&limit=-1`,
+            { headers },
+          );
+          if (!list.ok) throw new Error(await list.text());
+          const { data = [] } = await list.json();
+          let updated = 0;
+          for (const item of data.filter((e) => e.workflow_status === 'approved')) {
+            const res = await fetch(`${base}/items/product_page_translations/${item.id}`, {
+              method: 'PATCH',
+              headers,
+              body: JSON.stringify({
+                workflow_status: 'published',
+                published_at: new Date().toISOString(),
+              }),
+            });
+            if (!res.ok) throw new Error(await res.text());
+            updated += 1;
+          }
+          console.log(`Marked ${updated} translation(s) as published`);
+          NODE

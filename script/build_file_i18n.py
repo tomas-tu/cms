@@ -22,10 +22,10 @@ def main():
     args = parser.parse_args()
 
     # Configuration
-    DOCS_FOLDER = Path("docs").resolve()
-    I18N_FOLDER = Path("i18n")
+    DOCS_FOLDER = Path("wiki/docs").resolve()
+    I18N_FOLDER = Path("wiki/i18n")
     # build_middleware_base = Path("i18n_middleware")
-    build_middleware_base = Path("i18n")
+    build_middleware_base = Path("wiki/i18n")
     lang_list = ["en"]
 
     md_files = []
@@ -39,7 +39,7 @@ def main():
         try:
             rel = path.relative_to(DOCS_FOLDER)
         except ValueError:
-            raise ValueError(f"Invalid input: {path} is not under docs/")
+            raise ValueError(f"Invalid input: {path} is not under wiki/docs/")
 
         md_files.append(path)
 

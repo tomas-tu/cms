@@ -1,0 +1,39 @@
+# Dependencies & package managers
+node_modules
+.yarn
+**/node_modules
+package-lock.json
+yarn.lock
+
+# Build & generated
+build
+wiki/build
+.docusaurus
+wiki/.docusaurus
+.cache-loader
+.build_cache
+cms/out
+cms/last-run-*.json
+
+# Env & local
+.env
+.env.*
+.venv
+venv
+__pycache__
+
+# Assets
+**/*.{png,jpg,jpeg,gif,webp,svg,ico,pdf,zip,bin,uf2}
+**/img/**
+
+# Large wiki content trees (format via yarn format:docs)
+wiki/docs/**
+wiki/i18n/**
+wiki/blog/**
+
+# CMS runtime / docker
+cms/data
+cms/uploads
+
+# Built extension bundles (source of truth is src/)
+cms/extensions/**/dist

@@ -4,5 +4,6 @@
   "compilerOptions": {
     "baseUrl": "."
   },
-  "exclude": [".docusaurus", "build"]
+  "include": ["wiki/src", "wiki/*.ts", "cms/tools", "tools"],
+  "exclude": ["wiki/.docusaurus", "wiki/build", "build", ".docusaurus"]
 }

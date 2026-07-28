@@ -50,8 +50,8 @@ def sync_docs(runner_src_dir, runner_i18n_base):
 if __name__ == "__main__":
 
     lang_config = ["en"]
-    src_docs = Path("docs")
+    src_docs = Path("wiki/docs")
     
     for current_lang in lang_config:
-        src_i18n = Path(f"i18n/{current_lang}/docusaurus-plugin-content-docs/current")
+        src_i18n = Path(f"wiki/i18n/{current_lang}/docusaurus-plugin-content-docs/current")
         sync_docs(src_docs, src_i18n)

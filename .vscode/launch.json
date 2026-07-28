@@ -3,21 +3,27 @@
   "configurations": [
     {
       "type": "node-terminal",
-      "name": "yarn start",
+      "name": "wiki:start",
       "request": "launch",
-      "command": "yarn run start"
+      "command": "yarn wiki:start"
     },
     {
       "type": "node-terminal",
-      "name": "yarn start en",
+      "name": "wiki:start en",
       "request": "launch",
-      "command": "yarn run start --locale en"
+      "command": "yarn wiki:start --locale en"
     },
     {
       "type": "node-terminal",
-      "name": "full build wiki",
+      "name": "wiki:build + serve",
       "request": "launch",
-      "command": "yarn build && yarn run serve"
+      "command": "yarn wiki:build && yarn wiki:serve"
+    },
+    {
+      "type": "node-terminal",
+      "name": "cms:preview",
+      "request": "launch",
+      "command": "yarn cms:preview"
     },
     {
       "type": "node-terminal",

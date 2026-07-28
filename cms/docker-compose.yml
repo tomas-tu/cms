@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-directus}
       POSTGRES_DB: ${DB_DATABASE:-directus}
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-directus}']
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-directus}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -19,7 +19,7 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
     healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -28,7 +28,7 @@ services:
     image: directus/directus:11.3.5
     restart: unless-stopped
     ports:
-      - '${DIRECTUS_PORT:-8055}:8055'
+      - "${DIRECTUS_PORT:-8055}:8055"
     volumes:
       - cms_uploads:/directus/uploads
       - ./extensions:/directus/extensions
@@ -49,19 +49,21 @@ services:
       DB_USER: ${DB_USER:-directus}
       DB_PASSWORD: ${DB_PASSWORD:-directus}
 
-      CACHE_ENABLED: 'true'
-      CACHE_AUTO_PURGE: 'true'
+      CACHE_ENABLED: "true"
+      CACHE_AUTO_PURGE: "true"
       CACHE_STORE: redis
       REDIS: redis://cache:6379
 
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@bttwiki.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123456}
 
-      CORS_ENABLED: 'true'
-      CORS_ORIGIN: '*'
-      WEBSOCKETS_ENABLED: 'true'
+      CORS_ENABLED: "true"
+      CORS_ORIGIN: "*"
+      WEBSOCKETS_ENABLED: "true"
       GITHUB_CONTENT_TOKEN: ${GITHUB_CONTENT_TOKEN:-}
+      GITHUB_CMS_REPOSITORY: ${GITHUB_CMS_REPOSITORY:-}
       GITHUB_REPOSITORY: ${GITHUB_REPOSITORY:-}
+      GITHUB_WIKI_REPOSITORY: ${GITHUB_WIKI_REPOSITORY:-tomas-tu/btt-wiki}
 
       # Allow Live Preview iframe to load local cms-preview server
       CONTENT_SECURITY_POLICY_DIRECTIVES__FRAME_SRC: "'self' http://localhost:3099 http://127.0.0.1:3099"
@@ -70,8 +72,8 @@ services:
     healthcheck:
       test:
         [
-          'CMD-SHELL',
-          'wget -q -O - http://127.0.0.1:8055/server/health >/dev/null 2>&1 || wget -q -O - http://127.0.0.1:8055/server/ping >/dev/null 2>&1 || exit 1',
+          "CMD-SHELL",
+          "wget -q -O - http://127.0.0.1:8055/server/health >/dev/null 2>&1 || wget -q -O - http://127.0.0.1:8055/server/ping >/dev/null 2>&1 || exit 1",
         ]
       interval: 10s
       timeout: 5s

@@ -4,9 +4,11 @@
 
 # Production
 /build
+/wiki/build
 
 # Generated files
 .docusaurus
+wiki/.docusaurus
 .cache-loader
 
 # Misc

@@ -1,0 +1,42 @@
+# Drop this workflow into the public wiki repo (tomas-tu/btt-wiki).
+# On PR merge from cms/* branches: build/deploy (optional) + notify CMS to mark published.
+#
+# Required secrets on the wiki repo:
+#   CMS_DISPATCH_TOKEN  — PAT that can repository_dispatch the CMS repo
+#   CMS_REPOSITORY      — e.g. bigtreetech-beta/wiki-cms
+# Optional: reuse existing OSS/R2 deploy steps from wiki-build-workflow.
+
+name: cms-content-merged
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+jobs:
+  notify-cms:
+    if: github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'cms/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Parse translation_id from PR body
+        id: meta
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          TID=$(printf '%s\n' "$BODY" | sed -n 's/.*translation_id | `\([^`]*\)`.*/\1/p' | head -1)
+          echo "translation_id=$TID" >> "$GITHUB_OUTPUT"
+
+      - name: Dispatch cms-wiki-merged to CMS repo
+        env:
+          TOKEN: ${{ secrets.CMS_DISPATCH_TOKEN }}
+          REPO: ${{ secrets.CMS_REPOSITORY }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$REPO" ]; then
+            echo "CMS_DISPATCH_TOKEN / CMS_REPOSITORY not set; skip notify"
+            exit 0
+          fi
+          curl -fsS -X POST "https://api.github.com/repos/${REPO}/dispatches" \
+            -H "Authorization: Bearer ${TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -d "{\"event_type\":\"cms-wiki-merged\",\"client_payload\":{\"translation_id\":\"${{ steps.meta.outputs.translation_id }}\",\"pr_number\":${{ github.event.pull_request.number }}}}"
